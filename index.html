@@ -1090,6 +1090,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
         <button type="button" class="btn sec" id="lcYtFwd10">10s »</button>
         <button type="button" class="btn sec" id="lcYtFwd60">+1m</button>
         <button type="button" class="btn sec" id="lcYtFwd120">+2m</button>
+        <button type="button" class="btn sec" id="lcYtSyncBtn" title="সবার ভিডিও বর্তমান সময়ে Force-Sync করো">🔄 Sync All</button>
         <div class="yt-spd" id="lcYtSpd" style="margin-left:0">
           <button type="button" data-r="0.75">0.75x</button>
           <button type="button" data-r="1" class="sel">1x</button>
@@ -1412,7 +1413,9 @@ async function mountYt(el,videoId,opts){
     if(locked){pv.controls=0;pv.disablekb=1}
     if(maxSec>0){pv.end=maxSec}
     if(location.protocol.startsWith('http'))pv.origin=location.origin;
-    ytPlayer=new YT.Player('ytFrameTarget',{width:'100%',height:'100%',videoId,playerVars:pv,events:{onReady:()=>{
+    ytPlayer=new YT.Player('ytFrameTarget',{width:'100%',height:'100%',videoId,playerVars:pv,events:{
+      onStateChange:e=>{if(e.data===1&&opts&&opts.onPlayCheck)opts.onPlayCheck()},
+      onReady:()=>{
       if(opts&&opts.onReady)opts.onReady(ytPlayer);
       if(maxSec>0&&!(opts&&opts.locked)){
         const playB=$('ytLimPlay'),backB=$('ytLimBack'),fwdB=$('ytLimFwd'),prog=$('ytLimProg'),fill=$('ytLimFill'),tm=$('ytLimTime'),noti=$('ytLimNotice');
@@ -1595,7 +1598,7 @@ async function startPart(i,auto,resumeSec){
       <div class="l-nav"><button id="lPrev">◀ আগের প্রশ্ন</button><button id="lNext">পরের প্রশ্ন ▶</button></div>
     </div>`;
     if(hasYt){
-      mountYt($('ytBox'),cfg.ytId,{locked:ytSynced,maxSec:cfg.listenMaxSec||0,onReady:()=>{if(ytSynced)applyYtSync()}});
+      mountYt($('ytBox'),cfg.ytId,{locked:ytSynced,maxSec:cfg.listenMaxSec||0,onReady:()=>{if(ytSynced)applyYtSync()},onPlayCheck:()=>{if(ytSynced)applyYtSync(true)}});
       if(!ytSynced&&!(cfg.listenMaxSec>0)){
         $('ytBack10').onclick=()=>seekYt(-10);
         $('ytFwd10').onclick=()=>seekYt(10);
@@ -1614,7 +1617,7 @@ async function startPart(i,auto,resumeSec){
       const top=$('ytTopWrap');
       top.innerHTML='<div class="yt-box" id="ytBoxTop"></div>';
       top.classList.remove('hide');
-      if(hasYt)mountYt($('ytBoxTop'),cfg.ytId,{locked:ytSynced,maxSec:cfg.listenMaxSec||0,onReady:()=>{if(ytSynced)applyYtSync()}});
+      if(hasYt)mountYt($('ytBoxTop'),cfg.ytId,{locked:ytSynced,maxSec:cfg.listenMaxSec||0,onReady:()=>{if(ytSynced)applyYtSync()},onPlayCheck:()=>{if(ytSynced)applyYtSync(true)}});
       else mountDriveMedia($('ytBoxTop'),cfg.listenDriveId);
     }
   }
@@ -3103,11 +3106,13 @@ const FB_CFG={
   messagingSenderId:"306204740927",
   appId:"1:306204740927:web:cca57c70f60af1a87d578a"
 };
-let fbDb=null;
+let fbDb=null,fbTimeOffset=0;
+function fbNow(){return Date.now()+fbTimeOffset}
 function db(){
   if(!fbDb){
     if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
     fbDb=firebase.database();
+    try{fbDb.ref('.info/serverTimeOffset').on('value',s=>{fbTimeOffset=s.val()||0})}catch(e){}
   }
   return fbDb;
 }
@@ -3262,19 +3267,21 @@ function setLiveWait(st,title,sub,pill,skipAlert){
   $('lwWaitProg').classList.toggle('hide',st!=='waiting_listen');
 }
 $('lwDetailsBtn').onclick=()=>$('lwDetailsBox').classList.toggle('hide');
-function applyYtSync(){
+function applyYtSync(checkOnly){
   if(!liveRoom||liveRoom.listenSelfCtrl||!liveRoom.ytSync||!ytPlayer||typeof ytPlayer.seekTo!=='function')return;
   const y=liveRoom.ytSync;
-  if(y.ts===lastYtSyncTs)return;
+  if(!checkOnly&&y.ts===lastYtSyncTs)return;
   lastYtSyncTs=y.ts;
   try{
     if(y.rate&&ytPlayer.setPlaybackRate)ytPlayer.setPlaybackRate(y.rate);
-    const elapsed=y.playing?(Date.now()-y.ts)/1000*(y.rate||1):0;
+    const elapsed=y.playing?Math.max(0,(fbNow()-y.ts)/1000*(y.rate||1)):0;
     const target=Math.max(0,(y.time||0)+elapsed);
     const curT=ytPlayer.getCurrentTime?ytPlayer.getCurrentTime():0;
     const st=ytPlayer.getPlayerState?ytPlayer.getPlayerState():-1;
-    if(y.force||(curT>0&&st!==3&&Math.abs(curT-target)>4))ytPlayer.seekTo(target,true);
-    if(y.playing){if(st!==1)ytPlayer.playVideo()}else{if(st===1)ytPlayer.pauseVideo()}
+    if((!checkOnly&&y.force)||(st!==3&&Math.abs(curT-target)>2.5))ytPlayer.seekTo(target,true);
+    if(!checkOnly){
+      if(y.playing){if(st!==1)ytPlayer.playVideo()}else{if(st===1)ytPlayer.pauseVideo()}
+    }
     if(ytMuted)ytPlayer.mute();else ytPlayer.unMute();
   }catch(e){}
 }
@@ -5429,7 +5436,7 @@ $('lcListenToggleBtn').onclick=async()=>{
 function pushYtSync(playing,rateOverride,force){
   if(!lcYtPlayer||typeof lcYtPlayer.getCurrentTime!=='function')return;
   const rate=rateOverride||(lcYtPlayer.getPlaybackRate?lcYtPlayer.getPlaybackRate():1)||1;
-  db().ref('rooms/'+lcRoomId+'/ytSync').set({playing,time:lcYtPlayer.getCurrentTime()||0,rate,force:!!force,ts:Date.now()});
+  db().ref('rooms/'+lcRoomId+'/ytSync').set({playing,time:lcYtPlayer.getCurrentTime()||0,rate,force:!!force,ts:firebase.database.ServerValue.TIMESTAMP});
   if(playing)db().ref('rooms/'+lcRoomId+'/listenVideoStarted').set(true);
 }
 function seekLcYt(sec){
@@ -5446,6 +5453,7 @@ $('lcYtBack10').onclick=()=>seekLcYt(-10);
 $('lcYtFwd10').onclick=()=>seekLcYt(10);
 $('lcYtFwd60').onclick=()=>seekLcYt(60);
 $('lcYtFwd120').onclick=()=>seekLcYt(120);
+$('lcYtSyncBtn').onclick=()=>{try{pushYtSync(lcYtPlayer.getPlayerState()===1,null,true);toast('সবার Video/Audio বর্তমান সময়ে Force-Sync করা হয়েছে!')}catch(e){}};
 $('lcYtSpd').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   const r=+b.dataset.r;
   $('lcYtSpd').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));
