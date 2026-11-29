@@ -6613,7 +6613,7 @@ function renderSenseiMocksStudent(){
     return;
   }
   box.innerHTML=list.map(m=>{
-    const modeLbl=m.mode==='listen'?'Only Listening (24q)':(m.mode==='1'?`1 Part (${m.p1q||21}q)`:`2 Parts (${m.p1q||21}q+${m.p2q||22}q)`);
+    const modeLbl=m.mode==='listen'?`Only Listening (${roomListenTotal(m)}q)`:(m.mode==='1'?`1 Part (${m.p1q||21}q)`:`2 Parts (${m.p1q||21}q+${m.p2q||22}q)`);
     const limLbl=m.listenMaxSec>0?` · 🔒 Limit ${fmtMmSs(m.listenMaxSec)}`:'';
     const lisLbl=m.mode==='listen'||m.hasListen?` · 🎧 Listening (${m.lm||30}m${limLbl})`:'';
     return `<div class="sm-card" style="${m.locked?'opacity:.72':''}">
@@ -6656,15 +6656,16 @@ async function startSenseiMock(id){
   const allPgs=maxPage?Array.from({length:maxPage},(_,k)=>k+1):[];
   const getPgs=spec=>(senseiPdfPages&&maxPage)?(spec?parsePages(spec,maxPage):allPgs):[];
   const parts=[];
+  const lMds=roomMondai(m),lTotQ=roomListenTotal(m);
   if(m.mode==='listen'){
-    parts.push({label:'Listening',listen:true,mondai:cloneMondai(),pages:[],q:LISTEN_TOTAL,m:Math.max(1,+m.lm||30)});
+    parts.push({label:'Listening',listen:true,mondai:lMds,pages:[],q:lTotQ,m:Math.max(1,+m.lm||30)});
   }else{
     parts.push({label:m.mode==='1'?'Exam':'Part 1',listen:false,pages:getPgs(m.p1pages),pageRange:m.p1pages||'',q:Math.max(1,+m.p1q||21),m:Math.max(1,+m.p1m||20)});
     if(m.mode==='2'){
       parts.push({label:'Part 2',listen:false,pages:getPgs(m.p2pages),pageRange:m.p2pages||'',q:Math.max(1,+m.p2q||22),m:Math.max(1,+m.p2m||40)});
     }
     if(m.hasListen){
-      parts.push({label:'Listening',listen:true,mondai:cloneMondai(),pages:[],q:LISTEN_TOTAL,m:Math.max(1,+m.lm||30)});
+      parts.push({label:'Listening',listen:true,mondai:lMds,pages:[],q:lTotQ,m:Math.max(1,+m.lm||30)});
     }
   }
   beginExam(name,m.driveId||'',parts,m.title,m.ytId||'',m.listenDriveId||'',m.listenMaxSec||0);
