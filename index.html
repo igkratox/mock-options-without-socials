@@ -3122,6 +3122,7 @@ function db(){
   }
   return fbDb;
 }
+function getFb(){return db()}
 let liveRoomId='',liveStuId='',liveRoom=null,liveRoomRef=null,liveBatchRooms=[],lastLiveCertMeta=null,lastGlobalDeltaTs=0,lastStuDeltaTs=0,ytMuted=false,lastYtSyncTs=0,examinerLocked=false,liveDeduct=0,lastSelfCtrl=null;
 let curAdmin=false,curExaminer=null,lcRoomId='',lcRoomRef=null,lcRoomData=null,lcYtPlayer=null,lcReturnView='examinerDash';
 let gateMode='login',pendingLiveRoomId='',pendingResultRoomId='';
