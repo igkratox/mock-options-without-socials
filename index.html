@@ -1498,11 +1498,12 @@ document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{
 });
 
 let currentExamId='',flags=[],paused=false,pausedRem=0,warn5=false,warn1=false;
-function beginExam(name,driveId,parts,examName,ytId,listenDriveId,listenMaxSec){
+function beginExam(name,driveId,parts,examName,ytId,listenDriveId,listenMaxSec,extraCfg){
   saveProfileName(name);
   currentExamId='ex_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
   repTime='';paused=false;pausedRem=0;
   cfg={name,driveId,examName:examName||'',ytId:ytId||'',listenDriveId:listenDriveId||'',listenMaxSec:listenMaxSec||0,style:$('style').value,parts};
+  if(extraCfg)Object.assign(cfg,extraCfg);
   ans=parts.map(()=>[]);
   marks=parts.map(()=>[]);
   flags=parts.map(()=>[]);
@@ -1568,7 +1569,9 @@ async function startPart(i,auto,resumeSec){
   part=i;const P=cfg.parts[i];
   $('partLabel').textContent=P.label;
   $('nextBtn').textContent=i<cfg.parts.length-1?cfg.parts[i+1].label+' ▸':'Submit ✓';
-  $('listenModeBar').classList.toggle('hide',!P.listen);
+  const isSensei=!!(cfg&&cfg.isSenseiMock);
+  if(isSensei)$('listenMode').value='later';
+  $('listenModeBar').classList.toggle('hide',!P.listen||isSensei);
   const hasYt=!!(P.listen&&cfg.ytId);
   const hasDriveMedia=!!(P.listen&&!cfg.ytId&&cfg.listenDriveId);
   const hasMedia=hasYt||hasDriveMedia;
@@ -1602,7 +1605,7 @@ async function startPart(i,auto,resumeSec){
       ${hasMedia?'<div class="yt-box" id="ytBox"></div>':''}
       <div class="l-head">${hasYt&&!ytSynced&&!(cfg.listenMaxSec>0)?'<button type="button" class="yt-seek" id="ytBack10">« 10s</button><span id="lHead">Mondai 1 · Q1</span><button type="button" class="yt-seek" id="ytFwd10">10s »</button>':'<span id="lHead">Mondai 1 · Q1</span>'}</div>
       <div class="l-opts" id="lOpts"></div>
-      <div class="l-rw"><button class="ok" id="lOk">✓ Right</button><button class="bad" id="lBad">✕ Wrong</button></div>
+      ${isSensei?'':'<div class="l-rw"><button class="ok" id="lOk">✓ Right</button><button class="bad" id="lBad">✕ Wrong</button></div>'}
       <div class="l-nav"><button id="lPrev">◀ আগের প্রশ্ন</button><button id="lNext">পরের প্রশ্ন ▶</button></div>
     </div>`;
     if(hasYt){
@@ -1615,8 +1618,8 @@ async function startPart(i,auto,resumeSec){
     }else if(hasDriveMedia){
       mountDriveMedia($('ytBox'),cfg.listenDriveId);
     }
-    $('lOk').onclick=()=>toggleMark('ok');
-    $('lBad').onclick=()=>toggleMark('bad');
+    if($('lOk'))$('lOk').onclick=()=>toggleMark('ok');
+    if($('lBad'))$('lBad').onclick=()=>toggleMark('bad');
     $('lPrev').onclick=()=>$('prevQ').click();
     $('lNext').onclick=()=>$('nextQ').click();
   }else{
@@ -1808,7 +1811,7 @@ function buildSheet(keepCur){
       ch.appendChild(addB);
     }
   }
-  $('rwBtns').classList.toggle('hide',!P.listen);
+  $('rwBtns').classList.toggle('hide',!P.listen||!!(cfg&&cfg.isSenseiMock));
   const nOpts=P.listen?listenInfo(cur,P).opts:4;
   fillOpts($('opts'),nOpts);
   if($('lOpts'))fillOpts($('lOpts'),nOpts);
@@ -1964,7 +1967,13 @@ function finishPart(auto){
     return;
   }
   if(part<cfg.parts.length-1)startPart(part+1,auto);
-  else if(!cfg.parts[part].listen){
+  else if(cfg&&cfg.isSenseiMock){
+    clearActiveExam();
+    const sk=cfg.senseiKeys||{};
+    const hasKey=!!(cfg.parts[part].listen?(sk.k3||sk.k1||sk.k2):(sk.k1||sk.k2));
+    if(hasKey||!cfg.parts[part].listen)showReport();
+    else openReview(part);
+  }else if(!cfg.parts[part].listen){
     pendingAuto=!!auto;
     openAskListen();
   }else if(cfg.parts[part].listen){
@@ -1979,13 +1988,17 @@ function finishPart(auto){
 let lrPartIdx=-1;
 function lrRowHtml(pi,idx,j,val,mk){
   const a=val?lbl(val):'—';
+  const isSensei=!!(cfg&&cfg.isSenseiMock);
+  const rwHtml=isSensei
+    ?(mk==='ok'?'<span class="badge ok">✓</span>':(mk==='bad'?'<span class="badge bad">✕</span>':'<span class="mu" style="font-size:12px">Answer Key দিয়ে চেক হবে</span>'))
+    :`<div class="lr-rw">
+      <button class="ok${mk==='ok'?' sel':''}" data-p="${pi}" data-q="${idx}" data-v="ok" title="Right">✓</button>
+      <button class="bad${mk==='bad'?' sel':''}" data-p="${pi}" data-q="${idx}" data-v="bad" title="Wrong">✕</button>
+    </div>`;
   return `<div class="lr-row" data-p="${pi}" data-q="${idx}">
     <span class="lr-q">${j})</span>
     <span class="lr-ans${val?'':' empty'}">${val?'উত্তর: '+a:'উত্তর দেওয়া হয়নি (—)'}</span>
-    <div class="lr-rw">
-      <button class="ok${mk==='ok'?' sel':''}" data-p="${pi}" data-q="${idx}" data-v="ok" title="Right">✓</button>
-      <button class="bad${mk==='bad'?' sel':''}" data-p="${pi}" data-q="${idx}" data-v="bad" title="Wrong">✕</button>
-    </div>
+    ${rwHtml}
   </div>`;
 }
 function reviewPartIndices(){
@@ -6675,12 +6688,12 @@ async function startSenseiMock(id){
       parts.push({label:'Listening',listen:true,mondai:lMds,pages:[],q:lTotQ,m:Math.max(1,+m.lm||30)});
     }
   }
-  beginExam(name,m.driveId||'',parts,m.title,m.ytId||'',m.listenDriveId||'',m.listenMaxSec||0);
-  cfg.isSenseiMock=true;
-  if(m.keys&&(m.keys.k1||m.keys.k2||m.keys.k3))cfg.senseiKeys=m.keys;
-  if(Array.isArray(m.qPts)&&m.qPts.length)cfg.senseiQPts=m.qPts;
-  if(m.partTotals)cfg.senseiTotals=m.partTotals;
-  if(senseiPdfPages){cfg.senseiPdfPages=senseiPdfPages;cfg.senseiMockId=id;startPart(0)}
+  const extraCfg={isSenseiMock:true};
+  if(m.keys&&(m.keys.k1||m.keys.k2||m.keys.k3))extraCfg.senseiKeys=m.keys;
+  if(Array.isArray(m.qPts)&&m.qPts.length)extraCfg.senseiQPts=m.qPts;
+  if(m.partTotals)extraCfg.senseiTotals=m.partTotals;
+  if(senseiPdfPages){extraCfg.senseiPdfPages=senseiPdfPages;extraCfg.senseiMockId=id;}
+  beginExam(name,m.driveId||'',parts,m.title,m.ytId||'',m.listenDriveId||'',m.listenMaxSec||0,extraCfg);
 }
 
 const parsePtsStr=s=>(s||'').trim().split(/[\s,;]+/).map(Number).filter(n=>Number.isFinite(n)&&n>0);
