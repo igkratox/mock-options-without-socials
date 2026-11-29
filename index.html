@@ -405,6 +405,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
     </select>
     <button type="button" class="btn sec hide" id="ytMuteBtn" style="padding:5px 10px;font-size:12px">🔊 Sound On</button>
     <button type="button" class="btn sec hide" id="ytSkipAdBtn" style="padding:5px 10px;font-size:12px">⏭ Skip Ad</button>
+    <button type="button" class="btn sec hide" id="ytSyncStuBtn" style="padding:5px 10px;font-size:12px">🔄 Sync</button>
     <div class="yt-spd hide" id="ytSpdBar">
       <button type="button" data-r="0.75">0.75x</button>
       <button type="button" data-r="1" class="sel">1x</button>
@@ -1369,7 +1370,7 @@ async function detect(){
 const driveIdOf=u=>{const m=(u||'').trim().match(/\/d\/([a-zA-Z0-9_-]{10,})|[?&]id=([a-zA-Z0-9_-]{10,})/);return m?(m[1]||m[2]):''};
 const ytIdOf=u=>{const m=(u||'').trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);return m?m[1]:''};
 const parseListenMedia=u=>{const s=(u||'').trim();if(!s)return{ytId:'',listenDriveId:'',ok:true};const y=ytIdOf(s)||(/^[a-zA-Z0-9_-]{11}$/.test(s)?s:'');if(y)return{ytId:y,listenDriveId:'',ok:true};const d=driveIdOf(s);if(d)return{ytId:'',listenDriveId:d,ok:true};return{ytId:'',listenDriveId:'',ok:false}};
-let ytPlayer=null,ytApiPromise=null,ytLimitTimer=null;
+let ytPlayer=null,ytApiPromise=null,ytLimitTimer=null,ytDriftTimer=null;
 function fmtMmSs(s){s=Math.max(0,Math.floor(s||0));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function loadYtApi(){
   if(window.YT&&window.YT.Player)return Promise.resolve();
@@ -1387,11 +1388,13 @@ function loadYtApi(){
 }
 function stopYt(){
   if(ytLimitTimer){clearInterval(ytLimitTimer);ytLimitTimer=null}
+  if(ytDriftTimer){clearInterval(ytDriftTimer);ytDriftTimer=null}
   if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null}
   const top=$('ytTopWrap');if(top){top.innerHTML='';top.classList.add('hide')}
 }
 async function mountYt(el,videoId,opts){
   if(ytLimitTimer){clearInterval(ytLimitTimer);ytLimitTimer=null}
+  if(ytDriftTimer){clearInterval(ytDriftTimer);ytDriftTimer=null}
   if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null}
   const maxSec=opts&&opts.maxSec>0?Math.floor(opts.maxSec):0;
   const locked=!!((opts&&opts.locked)||maxSec>0);
@@ -1584,6 +1587,9 @@ async function startPart(i,auto,resumeSec){
   $('listenMode').disabled=isLive;
   $('ytMuteBtn').classList.toggle('hide',!(ytSynced&&hasYt));
   $('ytSkipAdBtn').classList.toggle('hide',!(ytSynced&&hasYt));
+  $('ytSyncStuBtn').classList.toggle('hide',!(ytSynced&&hasYt));
+  if(ytDriftTimer){clearInterval(ytDriftTimer);ytDriftTimer=null}
+  if(ytSynced&&hasYt)ytDriftTimer=setInterval(()=>{if(liveRoom&&!liveRoom.listenSelfCtrl&&liveRoom.ytSync)applyYtSync(true)},3000);
   $('ytSpdBar').classList.toggle('hide',!hasYt||ytSynced);
   $('ytSpdBar').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.r==='1'));
   document.querySelector('.dock').classList.toggle('pad-only',usePad);
@@ -3289,6 +3295,11 @@ $('ytMuteBtn').onclick=()=>{
   ytMuted=!ytMuted;
   $('ytMuteBtn').textContent=ytMuted?'🔇 Muted':'🔊 Sound On';
   try{if(ytPlayer){if(ytMuted)ytPlayer.mute();else ytPlayer.unMute()}}catch(e){}
+};
+$('ytSyncStuBtn').onclick=()=>{
+  lastYtSyncTs=0;
+  applyYtSync();
+  toast('Video sync করা হয়েছে!');
 };
 let ytSkipTimer=null;
 $('ytSkipAdBtn').onclick=()=>{
