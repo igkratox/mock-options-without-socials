@@ -6220,7 +6220,7 @@ function exportSummaryPng(r,rows,titleSuffix,fileSuffix){
     ctx.fillStyle='#18181b';ctx.font='bold 13px system-ui,sans-serif';
     ctx.fillText((idx+1)+'. '+x.name,cols[0]+8,y+22);
     ctx.font='13px system-ui,sans-serif';
-    const totTxt=x.ded>0?`${x.rawTot}-${x.ded}=${x.finalTot}/${x.maxTot}`:`${x.finalTot}/${x.maxTot}`;
+    const totTxt=`${x.finalTot}/${x.maxTot}`;
     const timeTxt=fmt(one?x.t1:x.t12)+' mins';
     if(onlyL){
       ctx.fillText(`${x.s3}/${x.lTot} (${x.p3}/${roomListenTotal(r)})`,cols[1],y+22);
