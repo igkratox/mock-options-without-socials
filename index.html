@@ -3271,6 +3271,7 @@ function setLiveWait(st,title,sub,pill,skipAlert){
   $('lwStatusPill').textContent=pill;
   $('lwStatusPill').dataset.st=st;
   $('lwWaitProg').classList.toggle('hide',st!=='waiting_listen');
+  if(st==='finished'&&liveRoom&&liveRoom.published)loadPublishedLiveReport();
 }
 $('lwDetailsBtn').onclick=()=>$('lwDetailsBox').classList.toggle('hide');
 function applyYtSync(checkOnly){
@@ -3415,32 +3416,38 @@ function openVideoPreview(idx){
     showReport();
   });
 }
+let liveReportLoading=false;
 async function loadPublishedLiveReport(skipVideo){
-  if(!liveRoomId||!liveStuId)return;
+  if(!liveRoomId||!liveStuId||liveReportLoading)return;
+  liveReportLoading=true;
   try{
-    const fresh=(await db().ref('rooms/'+liveRoomId).once('value')).val();
-    if(fresh)liveRoom=fresh;
-  }catch(e){}
-  if(!liveRoom||!liveRoom.students||!liveRoom.students[liveStuId])return;
-  const st=liveRoom.students[liveStuId];
-  liveDeduct=+(st.deduct||0);
-  if(Array.isArray(st.marks)){
-    marks=cfg.parts.map((P,i)=>unpackMarks(st.marks[i]||'',P.q));
-  }
-  liveBatchRooms=[];
-  if(liveRoom.batchGroupId){
     try{
-      const bs=await db().ref('rooms').orderByChild('batchGroupId').equalTo(liveRoom.batchGroupId).once('value');
-      liveBatchRooms=Object.entries(bs.val()||{}).sort((a,b)=>(a[1].batchNum||1)-(b[1].batchNum||1));
+      const fresh=(await db().ref('rooms/'+liveRoomId).once('value')).val();
+      if(fresh)liveRoom=fresh;
     }catch(e){}
+    if(!liveRoom||!liveRoom.students||!liveRoom.students[liveStuId])return;
+    const st=liveRoom.students[liveStuId];
+    liveDeduct=+(st.deduct||0);
+    if(cfg&&Array.isArray(cfg.parts)&&Array.isArray(st.marks)){
+      marks=cfg.parts.map((P,i)=>unpackMarks(st.marks[i]||'',P.q));
+    }
+    liveBatchRooms=[];
+    if(liveRoom.batchGroupId){
+      try{
+        const bs=await db().ref('rooms').orderByChild('batchGroupId').equalTo(liveRoom.batchGroupId).once('value');
+        liveBatchRooms=Object.entries(bs.val()||{}).sort((a,b)=>(a[1].batchNum||1)-(b[1].batchNum||1));
+      }catch(e){}
+    }
+    let seen=false;
+    try{seen=localStorage.getItem('liveVidSeen_'+liveRoomId+'_'+liveStuId)==='1'}catch(e){}
+    if(!skipVideo&&!seen){
+      showLiveResultVideo(liveRoom,st);
+      return;
+    }
+    showReport();
+  }finally{
+    liveReportLoading=false;
   }
-  let seen=false;
-  try{seen=localStorage.getItem('liveVidSeen_'+liveRoomId+'_'+liveStuId)==='1'}catch(e){}
-  if(!skipVideo&&!seen){
-    showLiveResultVideo(liveRoom,st);
-    return;
-  }
-  showReport();
 }
 async function loadStuLiveHistory(){
   const el=$('stuLiveHistList');
@@ -5923,7 +5930,8 @@ $('lcPublicRank').onchange=async()=>{
 $('lcFinalPublishBtn').onclick=async()=>{
   if(!lcRoomData)return;
   if($('lcKey1').value.trim()||$('lcKey2').value.trim()||$('lcKey3').value.trim()){
-    await gradeRoomWithCurrentKeys(true);
+    const ok=await gradeRoomWithCurrentKeys(true);
+    if(!ok)return;
   }
   const rType=$('lcResultType').value,pubRank=$('lcPublicRank').checked;
   await setRoomsPublishState(true,rType,pubRank);
