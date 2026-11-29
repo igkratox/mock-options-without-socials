@@ -6616,15 +6616,18 @@ function renderSenseiMocksStudent(){
     const modeLbl=m.mode==='listen'?'Only Listening (24q)':(m.mode==='1'?`1 Part (${m.p1q||21}q)`:`2 Parts (${m.p1q||21}q+${m.p2q||22}q)`);
     const limLbl=m.listenMaxSec>0?` · 🔒 Limit ${fmtMmSs(m.listenMaxSec)}`:'';
     const lisLbl=m.mode==='listen'||m.hasListen?` · 🎧 Listening (${m.lm||30}m${limLbl})`:'';
-    return `<div class="sm-card">
+    return `<div class="sm-card" style="${m.locked?'opacity:.72':''}">
       <div style="flex:1;min-width:190px">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <strong style="font-size:15px">${esc(m.title)}</strong>
           <span class="sm-badge">${esc(m.level||'Mock')}</span>
+          ${m.locked?'<span class="sm-badge" style="background:rgba(220,38,38,.12);color:var(--bad)">🔒 Locked</span>':''}
         </div>
         <div class="mu" style="margin-top:2px;font-size:12px">${esc(modeLbl)}${esc(lisLbl)}</div>
       </div>
-      <button type="button" class="btn sm-start-btn" data-id="${esc(m.id)}" style="width:auto;margin:0;padding:8px 14px">Start Mock</button>
+      ${m.locked
+        ?'<button type="button" class="btn sec" disabled style="width:auto;margin:0;padding:8px 14px;opacity:.65;cursor:not-allowed">🔒 Locked</button>'
+        :`<button type="button" class="btn sm-start-btn" data-id="${esc(m.id)}" style="width:auto;margin:0;padding:8px 14px">Start Mock</button>`}
     </div>`;
   }).join('');
   box.querySelectorAll('.sm-start-btn').forEach(b=>b.onclick=()=>startSenseiMock(b.dataset.id));
@@ -6633,6 +6636,7 @@ function renderSenseiMocksStudent(){
 async function startSenseiMock(id){
   const m=getMergedSenseiMocks().find(x=>x.id===id);
   if(!m){toast('Mock pawa jayni');return}
+  if(m.locked){toast('Ei Mock-ti Sensei Lock kore rekhechen!');return}
   const name=$('name').value.trim()||(curStudent&&curStudent.name)||'Student';
   let senseiPdfPages=null,maxPage=0;
   if(m.hasPdf&&!m.driveId){
@@ -6830,12 +6834,19 @@ function renderSenseiMocksAdmin(){
     const hasK=(m.keys&&(m.keys.k1||m.keys.k2||m.keys.k3))?' · 🔑Key':'';
     return `<div class="sm-card">
       <div style="flex:1;min-width:160px">
-        <b>${esc(m.title)}</b> <span class="sm-badge">${esc(m.level||'Mock')}</span>
+        <b>${esc(m.title)}</b> <span class="sm-badge">${esc(m.level||'Mock')}</span> ${m.locked?'<span class="sm-badge" style="background:rgba(220,38,38,.12);color:var(--bad)">🔒 Locked</span>':'<span class="sm-badge" style="background:rgba(22,163,74,.12);color:var(--ok)">🔓 Open</span>'}
         <div class="mu" style="font-size:11px">${esc(m.mode==='listen'?'Only Listening':m.mode+' Part(s)')}${lim}${hasK}</div>
       </div>
-      ${isFixed?'<span class="mu" style="font-size:11px">Hardcoded</span>':`<div style="display:flex;gap:6px"><button type="button" class="btn sec sm-edit-btn" data-id="${esc(m.id)}" style="padding:5px 10px;font-size:12px">Edit</button><button type="button" class="btn sec sm-del-btn" data-id="${esc(m.id)}" style="padding:5px 10px;font-size:12px;color:var(--bad)">Delete</button></div>`}
+      ${isFixed?'<span class="mu" style="font-size:11px">Hardcoded</span>':`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sec sm-lock-btn" data-id="${esc(m.id)}" data-lk="${m.locked?1:0}" style="padding:5px 10px;font-size:12px;color:${m.locked?'var(--ok)':'#d97706'}">${m.locked?'🔓 Open':'🔒 Lock'}</button><button type="button" class="btn sec sm-edit-btn" data-id="${esc(m.id)}" style="padding:5px 10px;font-size:12px">Edit</button><button type="button" class="btn sec sm-del-btn" data-id="${esc(m.id)}" style="padding:5px 10px;font-size:12px;color:var(--bad)">Delete</button></div>`}
     </div>`;
   }).join('');
+  box.querySelectorAll('.sm-lock-btn').forEach(b=>b.onclick=async()=>{
+    const nextLock=b.dataset.lk!=='1';
+    try{
+      await getFb().ref('senseiMocks/'+b.dataset.id+'/locked').set(nextLock);
+      toast(nextLock?'Mock Lock kora hoyeche 🔒':'Mock Open kora hoyeche 🔓');
+    }catch(e){toast('Failed: '+e.message)}
+  });
   box.querySelectorAll('.sm-edit-btn').forEach(b=>b.onclick=()=>loadSmForEdit(b.dataset.id));
   box.querySelectorAll('.sm-del-btn').forEach(b=>b.onclick=async()=>{
     if(!confirm('Ei Sensei Mock delete korbe?'))return;
