@@ -664,6 +664,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
       </div>
       <button type="button" class="btn open-sm-mgr-btn" style="width:auto;margin:0;padding:8px 14px">+ Add / Manage Mocks</button>
     </div>
+    <div class="sm-dash-list mu" style="margin-top:10px">Loading…</div>
   </div>
   <div class="card">
     <h3>Change Admin Credentials</h3>
@@ -754,6 +755,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
       </div>
       <button type="button" class="btn open-sm-mgr-btn" style="width:auto;margin:0;padding:8px 14px">+ Add / Manage Mocks</button>
     </div>
+    <div class="sm-dash-list mu" style="margin-top:10px">Loading…</div>
   </div>
 
 <div id="exConfirmModal" class="modal-bg hide">
@@ -4346,6 +4348,8 @@ $('portalAuthForm').onsubmit=async e=>{
 function openAdminDash(){
   savePortalSess({role:'admin'});
   hideAllViews();$('adminDash').classList.remove('hide');
+  initSenseiMocksSync();
+  renderSenseiMocksAdmin();
   loadAdminData();
 }
 $('adminLogoutBtn').onclick=()=>{curAdmin=false;clearPortalSess();goHome()};
@@ -4495,6 +4499,8 @@ function openExaminerDash(){
   savePortalSess({role:'examiner',examiner:curExaminer});
   hideAllViews();$('examinerDash').classList.remove('hide');
   $('exDashTitle').textContent=curExaminer.name+' — Dashboard';
+  initSenseiMocksSync();
+  renderSenseiMocksAdmin();
   loadExaminerHistory();
   loadStuApprovals($('exStuAccList'));
 }
@@ -6826,11 +6832,10 @@ function loadSmForEdit(id){
 }
 
 function renderSenseiMocksAdmin(){
-  const box=$('smAdminList');
-  if(!box)return;
+  const boxes=[$('smAdminList'),...document.querySelectorAll('.sm-dash-list')].filter(Boolean);
+  if(!boxes.length)return;
   const list=getMergedSenseiMocks();
-  if(!list.length){box.innerHTML='<div class="mu">Kono Sensei Mock save kora nei.</div>';return}
-  box.innerHTML=list.map(m=>{
+  const html=list.length?list.map(m=>{
     const isFixed=SENSEI_FIXED_MOCKS.some(x=>x.id===m.id);
     const lim=m.listenMaxSec>0?` · 🔒 ${fmtMmSs(m.listenMaxSec)}`:'';
     const hasK=(m.keys&&(m.keys.k1||m.keys.k2||m.keys.k3))?' · 🔑Key':'';
@@ -6841,23 +6846,34 @@ function renderSenseiMocksAdmin(){
       </div>
       ${isFixed?'<span class="mu" style="font-size:11px">Hardcoded</span>':`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sec sm-lock-btn" data-id="${esc(m.id)}" data-lk="${m.locked?1:0}" style="padding:5px 10px;font-size:12px;color:${m.locked?'var(--ok)':'#d97706'}">${m.locked?'🔓 Open':'🔒 Lock'}</button><button type="button" class="btn sec sm-edit-btn" data-id="${esc(m.id)}" style="padding:5px 10px;font-size:12px">Edit</button><button type="button" class="btn sec sm-del-btn" data-id="${esc(m.id)}" style="padding:5px 10px;font-size:12px;color:var(--bad)">Delete</button></div>`}
     </div>`;
-  }).join('');
-  box.querySelectorAll('.sm-lock-btn').forEach(b=>b.onclick=async()=>{
-    const nextLock=b.dataset.lk!=='1';
-    try{
-      await getFb().ref('senseiMocks/'+b.dataset.id+'/locked').set(nextLock);
-      toast(nextLock?'Mock Lock kora hoyeche 🔒':'Mock Open kora hoyeche 🔓');
-    }catch(e){toast('Failed: '+e.message)}
-  });
-  box.querySelectorAll('.sm-edit-btn').forEach(b=>b.onclick=()=>loadSmForEdit(b.dataset.id));
-  box.querySelectorAll('.sm-del-btn').forEach(b=>b.onclick=async()=>{
-    if(!confirm('Ei Sensei Mock delete korbe?'))return;
-    try{
-      await getFb().ref('senseiMocks/'+b.dataset.id).remove();
-      await getFb().ref('senseiMockPdfs/'+b.dataset.id).remove();
-      if(smEditId===b.dataset.id)resetSmForm();
-      toast('Mock deleted');
-    }catch(e){toast('Delete failed: '+e.message)}
+  }).join(''):'<div class="mu">Kono Sensei Mock save kora nei.</div>';
+  boxes.forEach(box=>{
+    box.innerHTML=html;
+    if(!list.length)return;
+    box.querySelectorAll('.sm-lock-btn').forEach(b=>b.onclick=async()=>{
+      const nextLock=b.dataset.lk!=='1';
+      try{
+        await getFb().ref('senseiMocks/'+b.dataset.id+'/locked').set(nextLock);
+        toast(nextLock?'Mock Lock kora hoyeche 🔒':'Mock Open kora hoyeche 🔓');
+      }catch(e){toast('Failed: '+e.message)}
+    });
+    box.querySelectorAll('.sm-edit-btn').forEach(b=>b.onclick=()=>{
+      if($('senseiMockModal').classList.contains('hide')){
+        loadSmLiveRooms();
+        $('smErr').textContent='';
+        $('senseiMockModal').classList.remove('hide');
+      }
+      loadSmForEdit(b.dataset.id);
+    });
+    box.querySelectorAll('.sm-del-btn').forEach(b=>b.onclick=async()=>{
+      if(!confirm('Ei Sensei Mock delete korbe?'))return;
+      try{
+        await getFb().ref('senseiMocks/'+b.dataset.id).remove();
+        await getFb().ref('senseiMockPdfs/'+b.dataset.id).remove();
+        if(smEditId===b.dataset.id)resetSmForm();
+        toast('Mock deleted');
+      }catch(e){toast('Delete failed: '+e.message)}
+    });
   });
 }
 
