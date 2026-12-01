@@ -801,9 +801,6 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
     <label id="exYtLbl">3. YouTube Link</label>
     <input id="exYt" type="url" placeholder="https://youtu.be/... বা https://drive.google.com/file/d/.../view">
 
-    <label id="exAnsLbl">4. Answer Key (Ans Box)</label>
-    <textarea id="exAnsBox" rows="2" placeholder="e.g. Part 1 / Part 2 / Listening answers: 1 3 2 4 ... (অথবা line-by-line)"></textarea>
-
     <!-- STANDARD MODE ONLY -->
     <div id="exStandardOpts" style="margin-top:12px">
       <label>Marking System</label>
@@ -1506,18 +1503,8 @@ async function mountYt(el,videoId,opts){
   if(ytDriftTimer){clearInterval(ytDriftTimer);ytDriftTimer=null}
   if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null}
   const maxSec=opts&&opts.maxSec>0?Math.floor(opts.maxSec):0;
-  const locked=!!((opts&&opts.locked)||maxSec>0);
-  const limBar=maxSec>0?`<div class="yt-limit-bar">
-    <div class="yt-lim-row">
-      <button type="button" class="yt-lim-btn" id="ytLimPlay">▶ Play</button>
-      <button type="button" class="yt-lim-btn" id="ytLimBack">« 10s</button>
-      <button type="button" class="yt-lim-btn" id="ytLimFwd">10s »</button>
-      <div class="yt-lim-prog" id="ytLimProg"><div class="yt-lim-fill" id="ytLimFill"></div></div>
-      <span class="mu" id="ytLimTime" style="font-variant-numeric:tabular-nums;font-weight:700;font-size:12px">00:00 / ${fmtMmSs(maxSec)}</span>
-    </div>
-    <div class="mu" id="ytLimNotice" style="font-size:11px">🔒 Video limit: ${fmtMmSs(maxSec)} porjonto cholbe (erpor answer sheet lock)</div>
-  </div>`:'';
-  el.innerHTML=(locked?`<div style="display:flex;flex-direction:column;height:100%"><div class="yt-wrap" style="flex:1;min-height:170px"><div id="ytFrameTarget"></div><div class="yt-lock"></div><div class="yt-lock-bl"></div><div class="yt-skip-box"></div></div>${limBar}</div>`:'<div id="ytFrameTarget"></div>');
+  const locked=!!(opts&&opts.locked);
+  el.innerHTML=(locked?'<div class="yt-wrap"><div id="ytFrameTarget"></div><div class="yt-lock"></div><div class="yt-lock-bl"></div><div class="yt-skip-box"></div></div>':'<div id="ytFrameTarget"></div>');
   try{
     await loadYtApi();
     if(!document.body.contains(el))return;
@@ -1529,41 +1516,19 @@ async function mountYt(el,videoId,opts){
       onStateChange:e=>{if(e.data===1&&opts&&opts.onPlayCheck)opts.onPlayCheck()},
       onReady:()=>{
       if(opts&&opts.onReady)opts.onReady(ytPlayer);
-      if(maxSec>0&&!(opts&&opts.locked)){
-        const playB=$('ytLimPlay'),backB=$('ytLimBack'),fwdB=$('ytLimFwd'),prog=$('ytLimProg'),fill=$('ytLimFill'),tm=$('ytLimTime'),noti=$('ytLimNotice');
-        const clampSeek=t=>{
-          const nt=Math.max(0,Math.min(maxSec-0.5,t));
-          try{ytPlayer.seekTo(nt,true)}catch(e){}
-        };
-        if(playB)playB.onclick=()=>{
-          try{
-            const st=ytPlayer.getPlayerState?ytPlayer.getPlayerState():-1;
-            const ct=ytPlayer.getCurrentTime?ytPlayer.getCurrentTime():0;
-            if(ct>=maxSec-0.5){ytPlayer.seekTo(0,true);ytPlayer.playVideo();return}
-            if(st===1)ytPlayer.pauseVideo();else ytPlayer.playVideo();
-          }catch(e){}
-        };
-        if(backB)backB.onclick=()=>{try{clampSeek((ytPlayer.getCurrentTime()||0)-10)}catch(e){}};
-        if(fwdB)fwdB.onclick=()=>{try{clampSeek((ytPlayer.getCurrentTime()||0)+10)}catch(e){}};
-        if(prog)prog.onclick=e=>{
-          const r=prog.getBoundingClientRect();
-          const pct=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));
-          clampSeek(pct*maxSec);
-        };
+      if(maxSec>0&&!locked){
+        let limNotified=false;
         ytLimitTimer=setInterval(()=>{
           if(!ytPlayer||typeof ytPlayer.getCurrentTime!=='function')return;
           try{
             const ct=ytPlayer.getCurrentTime()||0;
             const st=ytPlayer.getPlayerState?ytPlayer.getPlayerState():-1;
-            if(tm)tm.textContent=fmtMmSs(Math.min(ct,maxSec))+' / '+fmtMmSs(maxSec);
-            if(fill)fill.style.width=Math.min(100,(ct/maxSec)*100)+'%';
             if(ct>=maxSec){
               if(st===1)ytPlayer.pauseVideo();
               ytPlayer.seekTo(maxSec,true);
-              if(playB)playB.textContent='↺ Replay';
-              if(noti){noti.textContent='🔒 Listening limit ('+fmtMmSs(maxSec)+') shesh — answer sheet lock kora ache!';noti.style.color='var(--bad)'}
-            }else{
-              if(playB)playB.textContent=(st===1?'⏸ Pause':'▶ Play');
+              if(!limNotified){limNotified=true;toast('🔒 Video limit ('+fmtMmSs(maxSec)+') শেষ — এর সামনে যাওয়া যাবে না!')}
+            }else if(ct<maxSec-1){
+              limNotified=false;
             }
           }catch(e){}
         },250);
@@ -1571,7 +1536,7 @@ async function mountYt(el,videoId,opts){
     }}});
   }catch(e){
     if(!document.body.contains(el))return;
-    el.innerHTML=`<div style="display:flex;flex-direction:column;height:100%"><div class="yt-wrap" style="flex:1;min-height:170px"><iframe src="https://www.youtube.com/embed/${videoId}?playsinline=1&rel=0${locked?'&controls=0&disablekb=1':''}${maxSec>0?'&end='+maxSec:''}" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>${locked?'<div class="yt-lock"></div><div class="yt-lock-bl"></div><div class="yt-skip-box"></div>':''}</div>${limBar}</div>`;
+    el.innerHTML=`<div class="yt-wrap"><iframe src="https://www.youtube.com/embed/${videoId}?playsinline=1&rel=0${locked?'&controls=0&disablekb=1':''}${maxSec>0?'&end='+maxSec:''}" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>${locked?'<div class="yt-lock"></div><div class="yt-lock-bl"></div><div class="yt-skip-box"></div>':''}</div>`;
   }
 }
 function mountDriveMedia(el,driveFileId){
@@ -1580,7 +1545,12 @@ function mountDriveMedia(el,driveFileId){
 }
 function seekYt(sec){
   if(!ytPlayer||typeof ytPlayer.getCurrentTime!=='function')return;
-  try{ytPlayer.seekTo(Math.max(0,(ytPlayer.getCurrentTime()||0)+sec),true)}catch(e){}
+  try{
+    let t=(ytPlayer.getCurrentTime()||0)+sec;
+    const maxSec=cfg&&cfg.listenMaxSec>0?Math.floor(cfg.listenMaxSec):0;
+    if(maxSec>0)t=Math.min(maxSec-0.5,t);
+    ytPlayer.seekTo(Math.max(0,t),true);
+  }catch(e){}
 }
 $('file').onchange=()=>{if($('file').files[0])$('gdrive').value='';detect()};
 $('gdrive').oninput=()=>{
@@ -1710,14 +1680,15 @@ async function startPart(i,auto,resumeSec){
     $('pages').style.width='100%';$('pages').style.height='100%';
     $('pages').innerHTML=`<div class="listen-pad${hasMedia?' has-yt':''}">
       ${hasMedia?'<div class="yt-box" id="ytBox"></div>':''}
-      <div class="l-head">${hasYt&&!ytSynced&&!(cfg.listenMaxSec>0)?'<button type="button" class="yt-seek" id="ytBack10">« 10s</button><span id="lHead">Mondai 1 · Q1</span><button type="button" class="yt-seek" id="ytFwd10">10s »</button>':'<span id="lHead">Mondai 1 · Q1</span>'}</div>
+      ${hasYt&&cfg.listenMaxSec>0?`<div class="mu" style="font-size:11px;text-align:center">🔒 Video limit: ${fmtMmSs(cfg.listenMaxSec)} পর্যন্ত</div>`:''}
+      <div class="l-head">${hasYt&&!ytSynced?'<button type="button" class="yt-seek" id="ytBack10">« 10s</button><span id="lHead">Mondai 1 · Q1</span><button type="button" class="yt-seek" id="ytFwd10">10s »</button>':'<span id="lHead">Mondai 1 · Q1</span>'}</div>
       <div class="l-opts" id="lOpts"></div>
       ${isSensei?'':'<div class="l-rw"><button class="ok" id="lOk">✓ Right</button><button class="bad" id="lBad">✕ Wrong</button></div>'}
       <div class="l-nav"><button id="lPrev">◀ আগের প্রশ্ন</button><button id="lNext">পরের প্রশ্ন ▶</button></div>
     </div>`;
     if(hasYt){
       mountYt($('ytBox'),cfg.ytId,{locked:ytSynced,maxSec:cfg.listenMaxSec||0,onReady:()=>{if(ytSynced)applyYtSync()},onPlayCheck:()=>{if(ytSynced)applyYtSync(true)}});
-      if(!ytSynced&&!(cfg.listenMaxSec>0)){
+      if(!ytSynced){
         $('ytBack10').onclick=()=>seekYt(-10);
         $('ytFwd10').onclick=()=>seekYt(10);
       }
@@ -4893,16 +4864,6 @@ $('exDrive').oninput=()=>{
 function syncExModeUi(){
   setExCreateMode(exCreateMode);
 }
-function parseExAnsBox(txt,p1q,p2q,lq){
-  const toks=(txt||'').toUpperCase().replace(/[^1-4A-D]/g,' ').trim().split(/\s+/).filter(Boolean);
-  const flat=toks.length===1&&toks[0].length>1?toks[0].split(''):toks;
-  const norm=c=>({A:'1',B:'2',C:'3',D:'4'}[c]||c);
-  const arr=flat.map(norm);
-  const k1=arr.slice(0,p1q).join(' ');
-  const k2=arr.slice(p1q,p1q+p2q).join(' ');
-  const k3=arr.slice(p1q+p2q,p1q+p2q+lq).join(' ');
-  return{k1,k2,k3};
-}
 function parseCustomMarks(spec,totQ){
   const nums=(spec||'').trim().split(/[\s,;]+/).map(Number).filter(n=>Number.isFinite(n)&&n>0);
   if(!nums.length||totQ<=0)return null;
@@ -4919,7 +4880,6 @@ $('exCreateBtn').onclick=()=>{
   const examName=$('exExamName').value.trim();
   const f=$('exFile').files[0],driveId=exCreateMode==='standard'?'':driveIdOf($('exDrive').value);
   const exMedia=parseListenMedia($('exYt').value);
-  const ansText=$('exAnsBox').value.trim();
   if(!examName){$('exCreateErr').textContent='Exam Name দাও।';return}
   if(!f&&!driveId){$('exCreateErr').textContent='Question PDF upload করো।';return}
   if(!exMedia.ok){$('exCreateErr').textContent='সঠিক YouTube / Drive link দাও।';return}
@@ -4958,7 +4918,6 @@ $('exCreateBtn').onclick=()=>{
     passTotal=Math.max(1,+$('exPassTotal').value||Math.round(sumMarks*0.48));
   }
 
-  const parsedKeys=parseExAnsBox(ansText,p1q,p2q,lq);
   const srcLbl=f?('PDF ('+f.name+')'):'Google Drive Link';
   const modeLbl=exCreateMode==='standard'
     ?`Standard (${gradeMode==='min30'?'30, 10':'JLPT'} · ${p1q}+${p2q}${hasListen?'+'+lq:''} Qs)`
@@ -4966,7 +4925,7 @@ $('exCreateBtn').onclick=()=>{
   pendingExDraft={
     examName,driveId:f?'':driveId,hasPdf:!!f,onePart,onlyListen,oneTotal,
     hasListen,lMode,listenSelfCtrl,ytId:exMedia.ytId,listenDriveId:exMedia.listenDriveId,
-    gradeMode,customNumSpec,optStyle,qPts,parsedKeys,exCreateMode,lq
+    gradeMode,customNumSpec,optStyle,qPts,exCreateMode,lq
   };
   $('exConfSub').textContent=`Exam: ${examName} · ${modeLbl} · Source: ${srcLbl}`;
   $('ecP1Wrap').classList.toggle('hide',onlyListen);
@@ -5044,7 +5003,7 @@ $('ecGoBtn').onclick=async()=>{
     customNumSpec:pendingExDraft.customNumSpec||'',
     optStyle:pendingExDraft.optStyle||'num',
     qPts:pendingExDraft.qPts||null,
-    keys:pendingExDraft.parsedKeys||null,
+    keys:null,
     lq:pendingExDraft.lq||24,
     passTotal,listenStarted:onlyListen,published:false
   };
