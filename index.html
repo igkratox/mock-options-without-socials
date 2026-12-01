@@ -6092,6 +6092,9 @@ async function gradeRoomWithCurrentKeys(silent){
   upd[`rooms/${lcRoomId}/chors`]=chors;
   if(r.onlyListen){upd[`rooms/${lcRoomId}/pdfPages`]=null;upd[`rooms/${lcRoomId}/hasPdf`]=null;upd[`roomPdfs/${lcRoomId}`]=null}
   await db().ref().update(upd);
+  if(lcRoomData){lcRoomData.graded=true;lcRoomData.keys=keysObj;lcRoomData.qPts=qPts;lcRoomData.qStats=qStats}
+  $('lcPubBar')?.classList.remove('hide');
+  if($('lcFinalPublishBtn'))$('lcFinalPublishBtn').textContent=r.published?'Update Published Result':'Publish Result to All Students';
   if(!silent){
     $('lcSumBody')?.scrollIntoView({behavior:'smooth'});
     toast(r.published?'Graded Preview আপডেট হয়েছে!':'খাতা দেখা হয়েছে (Only Sensei Preview) — নিচে Publish বাটনে চাপো।');
@@ -6276,7 +6279,7 @@ $('lsBackBtn').onclick=returnFromLivePanel;
 $('lsOpenCtrlBtn').onclick=()=>{if(lcRoomId)openLiveControl(lcRoomId)};
 
 function renderLiveSummary(r,stus){
-  const showPubBar=!!(r.graded||r.published);
+  const showPubBar=!!(r.graded||r.published||r.keys);
   $('lcPubBar').classList.toggle('hide',!showPubBar);
   $('lcPubBadge').classList.toggle('hide',!r.published);
   $('lcResultType').value=String(r.resultType||'3');
