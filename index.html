@@ -6,27 +6,42 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mock Exam</title>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--tx:#18181b;--mu:#6b7280;--bd:#e2e4e9;--ac:#2563eb;--ac-soft:#eff6ff;--acx:#fff;--ok:#16a34a;--bad:#dc2626;--sh:0 2px 10px rgba(0,0,0,.04)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121316;--card:#1c1e24;--tx:#f3f4f6;--mu:#9ca3af;--bd:#2e323c;--ac:#60a5fa;--ac-soft:#1e293b;--acx:#0f172a;--ok:#22c55e;--bad:#f87171;--sh:0 2px 10px rgba(0,0,0,.25)}}
-:root[data-theme="dark"]{--bg:#121316;--card:#1c1e24;--tx:#f3f4f6;--mu:#9ca3af;--bd:#2e323c;--ac:#60a5fa;--ac-soft:#1e293b;--acx:#0f172a;--ok:#22c55e;--bad:#f87171;--sh:0 2px 10px rgba(0,0,0,.25)}
+:root{--bg:#FAF6EE;--card:#FFFFFF;--tx:#111827;--mu:#4B5563;--bd:#111827;--ac:#DC2626;--ac-soft:#FEF3C7;--acx:#FFFFFF;--gold:#FACC15;--sky:#38BDF8;--mint:#BBF7D0;--ok:#16A34A;--bad:#DC2626;--nav:#0B0B0D;--sh:4px 4px 0 #111827;--sh-sm:2px 2px 0 #111827}
+:root[data-palette="matcha"]{--bg:#F4F7F0;--card:#FFFFFF;--tx:#111827;--mu:#475569;--bd:#1E1B4B;--ac:#4338CA;--ac-soft:#ECFCCB;--acx:#FFFFFF;--gold:#A3E635;--sky:#FBBF24;--mint:#86EFAC;--ok:#16A34A;--bad:#DC2626;--nav:#1E1B4B;--sh:4px 4px 0 #1E1B4B;--sh-sm:2px 2px 0 #1E1B4B}
+:root[data-palette="sakura"]{--bg:#FDF2F4;--card:#FFFFFF;--tx:#18181B;--mu:#52525B;--bd:#18181B;--ac:#E11D48;--ac-soft:#FCE7F3;--acx:#FFFFFF;--gold:#F472B6;--sky:#DDD6FE;--mint:#FDE047;--ok:#16A34A;--bad:#E11D48;--nav:#18181B;--sh:4px 4px 0 #18181B;--sh-sm:2px 2px 0 #18181B}
+:root[data-palette="cyber"]{--bg:#0F172A;--card:#1E293B;--tx:#F8FAFC;--mu:#94A3B8;--bd:#38BDF8;--ac:#F59E0B;--ac-soft:#1E293B;--acx:#0F172A;--gold:#22D3EE;--sky:#34D399;--mint:#34D399;--ok:#34D399;--bad:#FB7185;--nav:#020617;--sh:4px 4px 0 #020617;--sh-sm:2px 2px 0 #020617}
+:root[data-theme="dark"]{--bg:#121316;--card:#1C1E24;--tx:#F3F4F6;--mu:#9CA3AF;--bd:#374151;--ac:#EF4444;--ac-soft:#292524;--acx:#FFFFFF;--gold:#FACC15;--sky:#38BDF8;--mint:#14532D;--ok:#22C55E;--bad:#F87171;--nav:#0B0B0D;--sh:4px 4px 0 #000000;--sh-sm:2px 2px 0 #000000}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,sans-serif}
-.wrap{max-width:640px;margin:0 auto;padding:20px}
-h1{font-size:24px;letter-spacing:-.02em;margin:0 0 4px}
-label{display:block;margin:14px 0 5px;font-weight:600;font-size:14px}
-input,select{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:15px;transition:border-color .15s}
-input:focus,select:focus{outline:none;border-color:var(--ac)}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(rgba(17,24,39,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(17,24,39,.055) 1px,transparent 1px);background-size:24px 24px;color:var(--tx);font:16px/1.5 system-ui,-apple-system,sans-serif}
+:root[data-theme="dark"] body{background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px)}
+.wrap{max-width:680px;margin:0 auto;padding:20px}
+h1{font-size:24px;font-weight:900;letter-spacing:-.02em;margin:0 0 4px}
+label{display:block;margin:14px 0 5px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.02em}
+input,select,textarea{width:100%;padding:10px 12px;border:2px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:15px;font-weight:600;transition:transform .1s,box-shadow .12s;box-shadow:var(--sh-sm)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);box-shadow:3px 3px 0 var(--ac)}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .pw-wrap{position:relative;display:flex;align-items:center}
 .pw-wrap input{padding-right:42px}
 .pw-eye{position:absolute;right:6px;background:none;border:0;color:var(--mu);padding:6px 8px;font-size:16px;line-height:1;border-radius:8px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:15px;margin-top:14px;box-shadow:var(--sh)}
-.card h3{margin:0 0 6px;font-size:15px}
-button{cursor:pointer;font:inherit;transition:transform .08s,opacity .15s,background .15s}
-button:active{transform:scale(.97)}
-.btn{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:12px 18px;font-weight:600;width:100%;margin-top:18px;box-shadow:0 2px 8px rgba(37,99,235,.22)}
-.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--bd);width:auto;margin:0;padding:8px 13px;box-shadow:none}
-.mu{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:2.5px solid var(--bd);border-radius:16px;padding:16px;margin-top:14px;box-shadow:var(--sh)}
+.card h3{margin:0 0 6px;font-size:16px;font-weight:900}
+button{cursor:pointer;font:inherit;transition:transform .08s,box-shadow .1s,opacity .15s,background .15s}
+button:active{transform:translate(2px,2px)}
+.btn{background:var(--ac);color:var(--acx);border:2.5px solid var(--bd);border-radius:12px;padding:12px 18px;font-weight:800;width:100%;margin-top:18px;box-shadow:var(--sh)}
+.btn:hover{filter:brightness(1.05)}
+.btn.sec{background:var(--gold);color:#111827;border:2.5px solid var(--bd);width:auto;margin:0;padding:8px 13px;box-shadow:var(--sh-sm)}
+.jp-hero{position:relative;background:var(--ac);color:#FFFFFF;border:2.5px solid var(--bd);border-radius:18px;padding:18px 18px 16px;margin-bottom:14px;box-shadow:var(--sh);overflow:hidden}
+.jp-hero-pill{display:inline-block;background:var(--sky);color:#111827;border:2px solid var(--bd);border-radius:8px;padding:3px 10px;font-size:11px;font-weight:900;letter-spacing:.04em;transform:rotate(-1.5deg);box-shadow:2px 2px 0 #111827;margin-bottom:8px}
+.jp-hero-kanji{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:38px;font-weight:900;color:#FFFFFF;text-shadow:3px 3px 0 #111827,-1.5px -1.5px 0 #111827,1.5px -1.5px 0 #111827,-1.5px 1.5px 0 #111827;letter-spacing:2px;pointer-events:none;opacity:.96}
+@media(max-width:520px){.jp-hero-kanji{top:12px;transform:none;font-size:26px}}
+.jp-nav{background:var(--nav,#0B0B0D);color:#FFFFFF;border:2.5px solid var(--bd);border-radius:16px;padding:12px 14px;margin-bottom:14px;box-shadow:var(--sh);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.jp-nav .jp-brand{display:flex;align-items:center;gap:10px}
+.jp-nav .jp-logo{width:38px;height:38px;border-radius:10px;background:var(--gold);color:#111827;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF}
+.jp-nav .mu{color:#CBD5E1}
+.jp-tabs{display:flex;gap:8px;margin:10px 0 14px}
+.jp-tabs button{flex:1;padding:10px 12px;border-radius:12px;border:2.5px solid var(--bd);background:var(--card);color:var(--tx);font-weight:800;font-size:14px;box-shadow:var(--sh-sm)}
+.jp-tabs button.sel{background:var(--gold);color:#111827}
+.mu{color:var(--mu);font-size:13px;font-weight:600}
 .hide{display:none!important}
 /* exam */
 #exam{position:fixed;inset:0;z-index:1;background:var(--bg);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
@@ -215,11 +230,21 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 </head>
 <body>
 
-<div id="gateView" class="wrap hide" style="padding-top:30px">
-  <div class="card" style="padding:22px">
-    <h1 style="margin:0 0 4px">Mock Exam</h1>
-    <div class="mu">এগিয়ে যেতে Login করো অথবা Guest হিসেবে ব্যবহার করো।</div>
-    <div class="tabs" style="margin-top:14px">
+<div id="gateView" class="wrap hide" style="padding-top:20px">
+  <div class="jp-nav">
+    <div class="jp-brand">
+      <div class="jp-logo">日</div>
+      <div><div style="font-weight:900;font-size:15px;letter-spacing:.03em">JAPANESE MOCK EXAM</div><div class="mu" style="font-size:11px">LIVE CBT &amp; JLPT PRACTICE</div></div>
+    </div>
+  </div>
+  <div class="jp-hero">
+    <div class="jp-hero-pill">STUDY SMART, CRACK JLPT!</div>
+    <h1 style="margin:0 0 2px;font-size:23px">Welcome Back!</h1>
+    <div style="font-size:13px;font-weight:600;opacity:.95">এগিয়ে যেতে Login করো অথবা Guest হিসেবে Mock Test দাও।</div>
+    <div class="jp-hero-kanji">模擬試験</div>
+  </div>
+  <div class="card" style="padding:20px;margin-top:0">
+    <div class="tabs" style="margin-top:0">
       <button type="button" id="gateTabLogin" class="sel">Student Login</button>
       <button type="button" id="gateTabSignup">Create Account</button>
     </div>
@@ -244,12 +269,21 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 </div>
 
 <div id="setup" class="wrap hide">
-  <div class="home-hd">
-    <div>
-      <h1>Mock Exam</h1>
-      <div class="mu">Question PDF upload করো, নাম লেখো, তারপর Start।</div>
+  <div class="jp-nav">
+    <div class="jp-brand">
+      <div class="jp-logo">日</div>
+      <div>
+        <div style="font-weight:900;font-size:15px;letter-spacing:.03em">JAPANESE MOCK EXAM</div>
+        <div class="mu" id="setupSub" style="font-size:11px">Sensei Provided Mocks &amp; Live Exam</div>
+      </div>
     </div>
-    <button type="button" class="menu-btn" id="menuBtn" title="Menu & History">☰<span class="menu-badge hide" id="menuBadge">0</span></button>
+    <button type="button" class="menu-btn" id="menuBtn" title="Menu & History" style="background:var(--gold);color:#111827;border:2px solid #FFFFFF">☰<span class="menu-badge hide" id="menuBadge">0</span></button>
+  </div>
+  <div class="jp-hero">
+    <div class="jp-hero-pill">STUDY SMART, CRACK JLPT!</div>
+    <h1 style="margin:0 0 2px;font-size:22px" id="setupGreet">Mock Exam Dashboard</h1>
+    <div style="font-size:13px;font-weight:600;opacity:.95" id="setupGreetSub">Select a mock test below to begin!</div>
+    <div class="jp-hero-kanji">模擬試験</div>
   </div>
 
   <div id="resumeBanner" class="card hide" style="border-color:var(--ac);background:var(--ac-soft)">
@@ -291,6 +325,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
     <div id="smStuList" class="mu" style="margin-top:8px">Loading mocks…</div>
   </div>
 
+  <div id="manualSetupWrap">
   <label>তোমার নাম</label>
   <input id="name" placeholder="Name">
   <label>Exam Name <span class="mu">(optional — যেমন: N5 Dec 2023)</span></label>
@@ -346,6 +381,20 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
       <input id="onlyListenYt" type="url" placeholder="https://youtu.be/... বা https://drive.google.com/file/d/.../view">
     </div>
     <button class="btn sec" id="onlyListenBtn" style="width:100%;margin-top:12px;border-color:var(--ac);color:var(--ac);font-weight:700">Start Only Listening</button>
+  </div>
+  </div>
+</div>
+
+<div id="guestNameModal" class="modal-bg hide">
+  <div class="modal" style="max-width:380px">
+    <h3 style="margin:0 0 4px">তোমার নাম লেখো</h3>
+    <div class="mu" style="margin-bottom:10px">Mock test শুরু করার আগে তোমার নাম দাও (Marking: 30, 10)</div>
+    <input id="guestNameIn" placeholder="Your Full Name">
+    <div id="guestNameErr" class="mu" style="color:var(--bad);margin-top:6px"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn sec" id="guestNameCancelBtn" style="flex:1">Cancel</button>
+      <button type="button" class="btn" id="guestNameGoBtn" style="flex:1;margin:0">Start Exam</button>
+    </div>
   </div>
 </div>
 
@@ -678,84 +727,103 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 
 <!-- Examiner Dashboard -->
 <div id="examinerDash" class="wrap hide" style="max-width:760px">
-  <div class="home-hd">
-    <div>
-      <h1 id="exDashTitle">Examiner Dashboard</h1>
-      <div class="mu" id="exDashSub">Live Exam Create & History</div>
+  <div class="jp-nav">
+    <div class="jp-brand">
+      <div class="jp-logo">日</div>
+      <div>
+        <h1 id="exDashTitle" style="margin:0;font-size:18px;color:#fff">Examiner Dashboard</h1>
+        <div class="mu" id="exDashSub" style="font-size:11px">Live Exam Create &amp; History</div>
+      </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="btn sec open-cat-mgr-btn" style="padding:7px 12px;font-size:13px">🏷 Categories</button>
-      <button type="button" class="btn open-sm-mgr-btn" style="padding:7px 12px;font-size:13px">🎓 Sensei Mocks</button>
-      <button type="button" class="btn sec" id="exLogoutBtn">Logout</button>
+      <button type="button" class="btn open-sm-mgr-btn" style="width:auto;margin:0;padding:7px 12px;font-size:13px">🎓 Sensei Mocks</button>
+      <button type="button" class="btn sec" id="exLogoutBtn" style="padding:7px 12px;font-size:13px">Logout</button>
     </div>
   </div>
   <div id="exLiveBanner" class="hide"></div>
   <div class="card">
     <h3>Create New Live Exam</h3>
-    <label>Exam Name</label>
+    <div class="jp-tabs" id="exModeTabs">
+      <button type="button" id="exTabStd" class="sel">1. Standard</button>
+      <button type="button" id="exTabCust">2. Custom</button>
+    </div>
+
+    <label>1. Exam Name</label>
     <input id="exExamName" placeholder="e.g. N5 Mock Test #5">
-    <label>Question PDF <span class="mu">(অথবা নিচে Google Drive Link দাও)</span></label>
+
+    <label>2. Question PDF</label>
     <input id="exFile" type="file" accept="application/pdf">
-    <label>Question Google Drive Link <span class="mu">(Drive দিলে নিচে Pages বাধ্যতামূলক দিতে হবে)</span></label>
-    <input id="exDrive" type="url" placeholder="https://drive.google.com/file/d/.../view">
+    <div id="exDriveBox" class="hide">
+      <label>Google Drive Link <span class="mu">(optional — PDF upload করলে লাগবে না)</span></label>
+      <input id="exDrive" type="url" placeholder="https://drive.google.com/file/d/.../view">
+    </div>
     <div id="exDetect" class="mu" style="margin-top:6px"></div>
-    <label>Exam Type</label>
-    <select id="exPartsMode"><option value="2">2 Parts (+ Optional Listening)</option><option value="1">1 Part (+ Optional Listening)</option><option value="listen">Only Listening (24 Questions)</option></select>
-    <div class="presets" id="exPresetsWrap">
-      <button type="button" class="preset-btn" id="exPreset43">43 Questions<br><span style="font-weight:500;font-size:11px">21q (20m) + 22q (40m)</span></button>
-      <button type="button" class="preset-btn" id="exPreset67">67 Questions<br><span style="font-weight:500;font-size:11px">35q (25m) + 32q (50m)</span></button>
+
+    <label id="exYtLbl">3. YouTube Link</label>
+    <input id="exYt" type="url" placeholder="https://youtu.be/... বা https://drive.google.com/file/d/.../view">
+
+    <label id="exAnsLbl">4. Answer Key (Ans Box)</label>
+    <textarea id="exAnsBox" rows="2" placeholder="e.g. Part 1 / Part 2 / Listening answers: 1 3 2 4 ... (অথবা line-by-line)"></textarea>
+
+    <!-- STANDARD MODE ONLY -->
+    <div id="exStandardOpts" style="margin-top:12px">
+      <label>Marking System</label>
+      <select id="exStdMarking">
+        <option value="excel">JLPT (Scaled 180)</option>
+        <option value="min30">30, 10 (Part 1+2 ≥ 30, Listening ≥ 10)</option>
+      </select>
+      <div class="mu" style="margin-top:6px">Standard Time: Part 1 (21q / 20m) + Part 2 (22q / 40m) + Listening (24q / 30m). Exam start হলে Live Monitor থেকে টাইম কমানো/বাড়ানো যাবে।</div>
     </div>
-    <div id="exP1Wrap">
-      <div class="row" style="margin-top:10px">
-        <div><div class="mu">Questions</div><input id="exP1q" type="number" min="1" value="21"></div>
-        <div><div class="mu">Time (min)</div><input id="exP1m" type="number" min="1" value="20"></div>
+
+    <!-- CUSTOM MODE ONLY -->
+    <div id="exCustomOpts" class="hide" style="margin-top:12px;border-top:2px dashed var(--bd);padding-top:10px">
+      <div class="row">
+        <div><div class="mu">1st Part Qs</div><input id="exP1q" type="number" min="0" value="21"></div>
+        <div><div class="mu">2nd Part Qs</div><input id="exP2q" type="number" min="0" value="22"></div>
+        <div><div class="mu">Listening Qs</div><input id="exLq" type="number" min="0" value="24"></div>
       </div>
-      <div style="margin-top:8px"><div class="mu">Part 1 Pages <span style="color:var(--bad)">*</span></div><input id="exP1pages" placeholder="e.g. 2-6 (mandatory)"></div>
-    </div>
-    <div id="exOneTotalWrap" class="hide" style="margin-top:8px">
-      <div class="mu" id="exOneTotalLbl">Total Marks (এই exam কত নম্বরের?)</div>
-      <input id="exOneTotal" type="number" min="1" value="100">
-    </div>
-    <div id="exP2Wrap">
       <div class="row" style="margin-top:8px">
-        <div><div class="mu">Part 2 Questions</div><input id="exP2q" type="number" min="1" value="22"></div>
-        <div><div class="mu">Part 2 Time (min)</div><input id="exP2m" type="number" min="1" value="40"></div>
+        <div><div class="mu">1st Part Time (min)</div><input id="exP1m" type="number" min="1" value="20"></div>
+        <div><div class="mu">2nd Part Time (min)</div><input id="exP2m" type="number" min="1" value="40"></div>
+        <div><div class="mu">Listening Time (min)</div><input id="exLm" type="number" min="1" value="30"></div>
       </div>
-      <div style="margin-top:8px"><div class="mu">Part 2 Pages <span style="color:var(--bad)">*</span></div><input id="exP2pages" placeholder="e.g. 8-13 (mandatory)"></div>
-    </div>
-    <div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px">
-      <div id="exListenSection">
-        <div id="exHasListenWrap">
-          <label style="margin-top:0">Listening আছে?</label>
-          <select id="exHasListen"><option value="1">হ্যাঁ, Listening আছে</option><option value="0">না, Listening নেই</option></select>
+      <div class="row" style="margin-top:8px">
+        <div>
+          <div class="mu">Numbering System (No fixed standard)</div>
+          <input id="exCustNumSpec" placeholder="e.g. 1-67 বা Q1,Q2 বা custom start e.g. 101">
         </div>
-        <div id="exListenFields">
-          <div class="row" style="margin-top:8px">
-            <div><div class="mu">Listening Time (min)</div><input id="exLm" type="number" min="1" value="30"></div>
-            <div><div class="mu">Listening Mode</div><select id="exLMode"><option value="later" selected>Answer Later</option><option value="instant">Answer Instant</option></select></div>
-          </div>
-          <div style="margin-top:8px"><div class="mu">Listening Audio/Video Control</div><select id="exLSelfCtrl"><option value="0">Sensei Sync (Teacher control করবে)</option><option value="1">Self-Control (Student নিজে control করবে)</option></select></div>
-          <div style="margin-top:8px"><div class="mu">Listening Pages (optional)</div><input id="exP3pages" placeholder="খালি রাখলে Listening Pad দেখাবে"></div>
-          <div style="margin-top:8px"><div class="mu">YouTube / Google Drive Link (Listening)</div><input id="exYt" type="url" placeholder="https://youtu.be/... বা https://drive.google.com/file/d/.../view"></div>
+        <div>
+          <div class="mu">Option Style</div>
+          <select id="exCustOptStyle"><option value="num">1 2 3 4</option><option value="abc">A B C D</option></select>
         </div>
       </div>
-      <div style="margin-top:10px">
-        <div class="mu">Total Passing Mark <span id="exPassHint">(180-এর মধ্যে 80, Part 1+2 কমপক্ষে 38 ও Listening 19)</span></div>
+      <div style="margin-top:8px">
+        <div class="mu">Marks per Q অথবা Total Marks <span style="font-weight:500">(প্রতি Q-এর আলাদা নাম্বার দিন e.g. 2 3 1.5..., অথবা একটি সংখ্যা দিলে সব Q-তে সমানভাবে ভাগ হবে)</span></div>
+        <input id="exCustMarks" placeholder="e.g. 100 (সমান ভাগ) অথবা 2 2 3 4 ... (প্রতি Q আলাদা)">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div><div class="mu">Part 1 Pages (optional)</div><input id="exP1pages" placeholder="auto বা e.g. 2-6"></div>
+        <div><div class="mu">Part 2 Pages (optional)</div><input id="exP2pages" placeholder="auto বা e.g. 8-13"></div>
+        <div><div class="mu">Listen Pages (optional)</div><input id="exP3pages" placeholder="Pad"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div><div class="mu">Listening Mode</div><select id="exLMode"><option value="later" selected>Answer Later</option><option value="instant">Answer Instant</option></select></div>
+        <div><div class="mu">Listening Audio Control</div><select id="exLSelfCtrl"><option value="0">Sensei Sync</option><option value="1">Self-Control</option></select></div>
+      </div>
+      <div style="margin-top:8px">
+        <div class="mu">Passing Mark</div>
         <input id="exPassTotal" type="number" min="1" value="80">
       </div>
     </div>
+
+    <!-- Hidden legacy compatibility fields -->
+    <select id="exPartsMode" class="hide"><option value="2">2</option><option value="1">1</option><option value="listen">listen</option></select>
+    <input id="exOneTotal" type="hidden" value="100">
+    <select id="exHasListen" class="hide"><option value="1">1</option><option value="0">0</option></select>
+
     <div id="exCreateErr" class="mu" style="color:var(--bad);margin-top:8px"></div>
-    <button type="button" class="btn" id="exCreateBtn">Start Live Exam & Get Link</button>
-  </div>
-  <div class="card" style="border-color:var(--ac)">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <div>
-        <h3 style="margin:0">🎓 Sensei Provided Mocks (Fixed Library)</h3>
-        <div class="mu">Students-er jonno fixed mock + Listening video mm:ss limiter add/manage korun</div>
-      </div>
-      <button type="button" class="btn open-sm-mgr-btn" style="width:auto;margin:0;padding:8px 14px">+ Add / Manage Mocks</button>
-    </div>
-    <div class="sm-dash-list mu" style="margin-top:10px">Loading…</div>
+    <button type="button" class="btn" id="exCreateBtn">Start Live Exam &amp; Get Link</button>
   </div>
 
 <div id="exConfirmModal" class="modal-bg hide">
@@ -1247,6 +1315,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
   </div>
 </div>
 
+<script>(()=>{const p=new URLSearchParams(location.search).get('palette');if(p)document.documentElement.setAttribute('data-palette',p)})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -2290,7 +2359,7 @@ function calcSoloSummary(){
   const p12Tot=Math.round((s1+s2)*10)/10;
   const lTotQ=p3Res.q;
   const p12=p1Res.ok+p2Res.ok,p12Q=p1Res.q+p2Res.q;
-  const isSensei43=!!(cfg&&cfg.isSenseiMock)&&!onlyL&&!one&&p12Q===43;
+  const isSensei43=!!(cfg&&cfg.isMin30)||!!(cfg&&cfg.isSenseiMock)&&!onlyL&&!one&&p12Q===43;
   const p12MinOk=isSensei43?30:((onlyL||p12Q<=0)?0:Math.max(1,Math.round(p12Q*(26/43))));
   const lMinOk=hasL?(lTotQ>=10?10:Math.ceil(lTotQ*0.42)):0;
   const p12Min=(onlyL||one)?0:Math.round(38*(p1Tot+p2Tot)/120);
@@ -3157,12 +3226,18 @@ goHome=function(){
 function enterNormalMode(){
   hideAllViews();
   $('setup').classList.remove('hide');
+  const isGuest=!curStudent;
+  $('joinLinkCard')?.classList.toggle('hide',isGuest);
+  $('manualSetupWrap')?.classList.toggle('hide',isGuest);
+  if(isGuest)$('stuInvitesCard')?.classList.add('hide');
+  if($('setupGreet'))$('setupGreet').textContent=isGuest?'Guest Mock Tests':`Welcome Back, ${curStudent.name}!`;
+  if($('setupGreetSub'))$('setupGreetSub').textContent=isGuest?'যেকোনো Mock Test-এ click করে নাম লিখে পরীক্ষা শুরু করো (Marking: 30, 10)':'Let\'s practice and get closer to your JLPT goal.';
   const p=loadProfile();
   $('name').value=(curStudent&&curStudent.name)||p.name||'';
   renderHistory();
   checkActiveExam();
   initSenseiMocksSync();
-  initStudentInvitesSync();
+  if(!isGuest)initStudentInvitesSync();
   if(pendingResultRoomId){const rid=pendingResultRoomId;pendingResultRoomId='';location.hash='#result='+rid;return}
   if(pendingLiveRoomId){const rid=pendingLiveRoomId;pendingLiveRoomId='';location.hash='#live='+rid}
 }
@@ -4504,9 +4579,19 @@ async function loadStuApprovals(targetEl){
 }
 
 /* Examiner Dashboard */
-$('exPreset43').onclick=()=>{$('exP1q').value=21;$('exP1m').value=20;$('exP2q').value=22;$('exP2m').value=40};
-$('exPreset67').onclick=()=>{$('exP1q').value=35;$('exP1m').value=25;$('exP2q').value=32;$('exP2m').value=50};
-$('exHasListen').onchange=syncExModeUi;
+let exCreateMode='standard';
+function setExCreateMode(m){
+  exCreateMode=m;
+  const std=m==='standard';
+  $('exTabStd')?.classList.toggle('sel',std);
+  $('exTabCust')?.classList.toggle('sel',!std);
+  $('exStandardOpts')?.classList.toggle('hide',!std);
+  $('exCustomOpts')?.classList.toggle('hide',std);
+  $('exDriveBox')?.classList.toggle('hide',std);
+  if($('exYtLbl'))$('exYtLbl').textContent=std?'3. YouTube Link':'3. YouTube Link (Optional)';
+}
+if($('exTabStd'))$('exTabStd').onclick=()=>setExCreateMode('standard');
+if($('exTabCust'))$('exTabCust').onclick=()=>setExCreateMode('custom');
 $('exLogoutBtn').onclick=()=>{curExaminer=null;clearPortalSess();goHome()};
 function openExaminerDash(){
   savePortalSess({role:'examiner',examiner:curExaminer});
@@ -4741,69 +4826,93 @@ $('exDrive').oninput=()=>{
   else $('exDetect').textContent='';
 };
 function syncExModeUi(){
-  const mode=$('exPartsMode').value,one=mode==='1',onlyL=mode==='listen';
-  $('exP1Wrap').classList.toggle('hide',onlyL);
-  $('exP2Wrap').classList.toggle('hide',one||onlyL);
-  $('exPresetsWrap').classList.toggle('hide',one||onlyL);
-  $('exOneTotalWrap').classList.toggle('hide',!(one||onlyL));
-  $('exHasListenWrap').classList.toggle('hide',onlyL);
-  const hasL=onlyL||$('exHasListen').value==='1';
-  $('exListenFields').classList.toggle('hide',!hasL);
-  if(onlyL){
-    $('exOneTotalLbl').textContent='Listening Total Marks (এই exam কত নম্বরের?)';
-    const tot=Math.max(1,+$('exOneTotal').value||60);
-    const pass=Math.round(tot*0.48);
-    $('exPassTotal').value=pass;
-    $('exPassHint').textContent=`(${tot}-এর 48% = ${pass})`;
-  }else if(one){
-    $('exOneTotalLbl').textContent='Part 1 Total Marks (এই Part কত নম্বরের?)';
-    const tot=Math.max(1,+$('exOneTotal').value||100);
-    const maxTot=tot+(hasL?60:0);
-    const pass=Math.round(maxTot*0.48);
-    $('exPassTotal').value=pass;
-    $('exPassHint').textContent=hasL?`(Part 1 ${tot} + Listening 60 = ${maxTot}-এর 48% = ${pass})`:`(${tot}-এর 48% = ${pass})`;
-  }else{
-    $('exPassTotal').value=hasL?80:58;
-    $('exPassHint').textContent=hasL?'(180-এর মধ্যে 80, Part 1+2 কমপক্ষে 38 ও Listening 19)':'(120-এর 48% = 58, Part 1+2 কমপক্ষে 38)';
-  }
+  setExCreateMode(exCreateMode);
 }
-$('exPartsMode').onchange=()=>{
-  if($('exPartsMode').value==='listen'&&$('exOneTotal').value==='100')$('exOneTotal').value='60';
-  else if($('exPartsMode').value==='1'&&$('exOneTotal').value==='60')$('exOneTotal').value='100';
-  syncExModeUi();
-};
-$('exOneTotal').oninput=()=>{if($('exPartsMode').value!=='2')syncExModeUi()};
+function parseExAnsBox(txt,p1q,p2q,lq){
+  const toks=(txt||'').toUpperCase().replace(/[^1-4A-D]/g,' ').trim().split(/\s+/).filter(Boolean);
+  const flat=toks.length===1&&toks[0].length>1?toks[0].split(''):toks;
+  const norm=c=>({A:'1',B:'2',C:'3',D:'4'}[c]||c);
+  const arr=flat.map(norm);
+  const k1=arr.slice(0,p1q).join(' ');
+  const k2=arr.slice(p1q,p1q+p2q).join(' ');
+  const k3=arr.slice(p1q+p2q,p1q+p2q+lq).join(' ');
+  return{k1,k2,k3};
+}
+function parseCustomMarks(spec,totQ){
+  const nums=(spec||'').trim().split(/[\s,;]+/).map(Number).filter(n=>Number.isFinite(n)&&n>0);
+  if(!nums.length||totQ<=0)return null;
+  if(nums.length===1){
+    const each=Math.round((nums[0]/totQ)*100)/100;
+    return Array(totQ).fill(each);
+  }
+  const out=[];
+  for(let i=0;i<totQ;i++)out.push(nums[i]??nums[nums.length-1]);
+  return out;
+}
 $('exCreateBtn').onclick=()=>{
   $('exCreateErr').textContent='';
   const examName=$('exExamName').value.trim();
-  const f=$('exFile').files[0],driveId=driveIdOf($('exDrive').value);
-  const mode=$('exPartsMode').value,onePart=mode==='1',onlyListen=mode==='listen';
-  const oneTotal=Math.max(1,+$('exOneTotal').value||(onlyListen?60:100));
-  const p1q=onlyListen?0:(+$('exP1q').value),p1m=onlyListen?0:(+$('exP1m').value);
-  const p2q=(onePart||onlyListen)?0:(+$('exP2q').value),p2m=(onePart||onlyListen)?0:(+$('exP2m').value);
-  const p1pages=onlyListen?'':$('exP1pages').value.trim(),p2pages=(onePart||onlyListen)?'':$('exP2pages').value.trim(),p3pages=$('exP3pages').value.trim();
-  const hasListen=onlyListen||$('exHasListen').value==='1';
-  const lm=+$('exLm').value||30,lMode=$('exLMode').value,listenSelfCtrl=$('exLSelfCtrl').value==='1';
+  const f=$('exFile').files[0],driveId=exCreateMode==='standard'?'':driveIdOf($('exDrive').value);
   const exMedia=parseListenMedia($('exYt').value);
+  const ansText=$('exAnsBox').value.trim();
   if(!examName){$('exCreateErr').textContent='Exam Name দাও।';return}
-  if(!onlyListen&&!f&&!driveId){$('exCreateErr').textContent='Question PDF select করো অথবা Google Drive link দাও।';return}
-  if(!onlyListen&&(!p1q||(!onePart&&!p2q))){$('exCreateErr').textContent='Questions সংখ্যা দাও।';return}
-  if(!onlyListen&&(!p1pages||(!onePart&&!p2pages))){$('exCreateErr').textContent='Pages দেওয়া বাধ্যতামূলক!';return}
-  if(hasListen&&!exMedia.ok){$('exCreateErr').textContent='সঠিক YouTube বা Google Drive link দাও।';return}
-  const srcLbl=f?('PDF ('+f.name+')'):(driveId?'Google Drive Link':'Listening Pad');
-  const modeLbl=onlyListen?`Only Listening (${oneTotal} marks)`:(onePart?`1 Part (${oneTotal} marks${hasListen?' + Listening 60':''})`:'2 Parts');
-  pendingExDraft={examName,driveId:f?'':driveId,hasPdf:!!f,onePart,onlyListen,oneTotal,hasListen,lMode,listenSelfCtrl,ytId:exMedia.ytId,listenDriveId:exMedia.listenDriveId};
+  if(!f&&!driveId){$('exCreateErr').textContent='Question PDF upload করো।';return}
+  if(!exMedia.ok){$('exCreateErr').textContent='সঠিক YouTube / Drive link দাও।';return}
+
+  let p1q=21,p2q=22,lq=24,p1m=20,p2m=40,lm=30,hasListen=true,onePart=false,onlyListen=false;
+  let p1pages='',p2pages='',p3pages='',lMode='later',listenSelfCtrl=false;
+  let gradeMode='excel',passTotal=80,oneTotal=100,customNumSpec='',optStyle='num',qPts=null;
+
+  if(exCreateMode==='standard'){
+    gradeMode=$('exStdMarking').value||'excel';
+    hasListen=!!(exMedia.ytId||exMedia.listenDriveId);
+    p1q=21;p2q=22;lq=hasListen?24:0;
+    p1m=20;p2m=40;lm=30;
+    passTotal=hasListen?80:58;
+  }else{
+    p1q=Math.max(0,+$('exP1q').value||0);
+    p2q=Math.max(0,+$('exP2q').value||0);
+    lq=Math.max(0,+$('exLq').value||0);
+    p1m=Math.max(1,+$('exP1m').value||20);
+    p2m=Math.max(1,+$('exP2m').value||40);
+    lm=Math.max(1,+$('exLm').value||30);
+    hasListen=lq>0;
+    onlyListen=p1q===0&&p2q===0&&lq>0;
+    onePart=p1q>0&&p2q===0;
+    if(p1q+p2q+lq<=0){$('exCreateErr').textContent='কমপক্ষে ১টি Question সংখ্যা দাও।';return}
+    p1pages=$('exP1pages').value.trim();
+    p2pages=$('exP2pages').value.trim();
+    p3pages=$('exP3pages').value.trim();
+    lMode=$('exLMode').value;
+    listenSelfCtrl=$('exLSelfCtrl').value==='1';
+    customNumSpec=$('exCustNumSpec').value.trim();
+    optStyle=$('exCustOptStyle').value||'num';
+    qPts=parseCustomMarks($('exCustMarks').value,p1q+p2q+lq);
+    const sumMarks=qPts?Math.round(qPts.reduce((a,b)=>a+b,0)*10)/10:180;
+    oneTotal=sumMarks;
+    passTotal=Math.max(1,+$('exPassTotal').value||Math.round(sumMarks*0.48));
+  }
+
+  const parsedKeys=parseExAnsBox(ansText,p1q,p2q,lq);
+  const srcLbl=f?('PDF ('+f.name+')'):'Google Drive Link';
+  const modeLbl=exCreateMode==='standard'
+    ?`Standard (${gradeMode==='min30'?'30, 10':'JLPT'} · ${p1q}+${p2q}${hasListen?'+'+lq:''} Qs)`
+    :`Custom (${p1q}+${p2q}${hasListen?'+'+lq:''} Qs)`;
+  pendingExDraft={
+    examName,driveId:f?'':driveId,hasPdf:!!f,onePart,onlyListen,oneTotal,
+    hasListen,lMode,listenSelfCtrl,ytId:exMedia.ytId,listenDriveId:exMedia.listenDriveId,
+    gradeMode,customNumSpec,optStyle,qPts,parsedKeys,exCreateMode,lq
+  };
   $('exConfSub').textContent=`Exam: ${examName} · ${modeLbl} · Source: ${srcLbl}`;
   $('ecP1Wrap').classList.toggle('hide',onlyListen);
-  $('ecP1q').value=p1q;$('ecP1m').value=p1m;$('ecP1p').value=p1pages;
+  $('ecP1q').value=p1q;$('ecP1m').value=p1m;$('ecP1p').value=p1pages||'auto';
   $('ecP2Wrap').classList.toggle('hide',onePart||onlyListen);
   $('ecOneTotWrap').classList.toggle('hide',!(onePart||onlyListen));
   $('ecOneTot').value=oneTotal;
-  $('ecP2q').value=p2q;$('ecP2m').value=p2m;$('ecP2p').value=p2pages;
+  $('ecP2q').value=p2q;$('ecP2m').value=p2m;$('ecP2p').value=p2pages||'auto';
   $('ecListenWrap').classList.toggle('hide',!hasListen);
   $('ecLm').value=lm;$('ecP3p').value=p3pages;
-  const maxTot=onlyListen?oneTotal:(onePart?(oneTotal+(hasListen?60:0)):(hasListen?180:120));
-  $('ecPassTotal').value=+$('exPassTotal').value||((onePart||onlyListen)?Math.round(maxTot*0.48):(hasListen?80:58));
+  $('ecPassTotal').value=passTotal;
   $('ecErr').textContent='';
   $('exConfirmModal').classList.remove('hide');
 };
@@ -4838,8 +4947,11 @@ $('ecGoBtn').onclick=async()=>{
     const cloudProm=rawFile?uploadPdfToCloudinary(rawFile).catch(e=>{console.warn('Cloudinary:',e);return ''}):Promise.resolve('');
     try{
       if(!exPdf){await setWorker();exPdf=await pdfjsLib.getDocument({data:await rawFile.arrayBuffer()}).promise}
-      const lPages=pendingExDraft.hasListen?(p3pages?parsePages(p3pages,exPdf.numPages):(onlyListen?Array.from({length:exPdf.numPages},(_,k)=>k+1):[])):[];
-      const need=new Set([...(onlyListen?[]:parsePages(p1pages,exPdf.numPages)),...((onePart||onlyListen)?[]:parsePages(p2pages,exPdf.numPages)),...lPages]);
+      const allPages=Array.from({length:exPdf.numPages},(_,k)=>k+1);
+      const p1Arr=(!onlyListen&&p1pages&&p1pages!=='auto')?parsePages(p1pages,exPdf.numPages):allPages;
+      const p2Arr=(!onePart&&!onlyListen&&p2pages&&p2pages!=='auto')?parsePages(p2pages,exPdf.numPages):allPages;
+      const lPages=pendingExDraft.hasListen?(p3pages?parsePages(p3pages,exPdf.numPages):(onlyListen?allPages:[])):[];
+      const need=new Set([...(onlyListen?[]:p1Arr),...((onePart||onlyListen)?[]:p2Arr),...lPages]);
       if(!need.size)throw new Error('কোনো valid page পাওয়া যায়নি।');
       pdfPages={};
       for(const n of need){
@@ -4863,6 +4975,12 @@ $('ecGoBtn').onclick=async()=>{
     dateStr:new Date().toLocaleString(),createdAt:Date.now(),
     status:'live',driveId:pendingExDraft.driveId,pdfUrl,onePart,onlyListen,oneTotal,p1q,p1m,p1pages,p2q,p2m,p2pages,
     hasListen:pendingExDraft.hasListen,lm,lMode:pendingExDraft.lMode,listenSelfCtrl:!!pendingExDraft.listenSelfCtrl,p3pages,ytId:pendingExDraft.ytId,listenDriveId:pendingExDraft.listenDriveId||'',
+    gradeMode:pendingExDraft.gradeMode||'excel',
+    customNumSpec:pendingExDraft.customNumSpec||'',
+    optStyle:pendingExDraft.optStyle||'num',
+    qPts:pendingExDraft.qPts||null,
+    keys:pendingExDraft.parsedKeys||null,
+    lq:pendingExDraft.lq||24,
     passTotal,listenStarted:onlyListen,published:false
   };
   if(!onlyListen){roomObj.batchGroupId=rid;roomObj.batchNum=1;roomObj.baseExamName=pendingExDraft.examName}
@@ -6653,10 +6771,30 @@ function renderSenseiMocksStudent(){
   box.querySelectorAll('.sm-start-btn').forEach(b=>b.onclick=()=>startSenseiMock(b.dataset.id));
 }
 
-async function startSenseiMock(id){
+let pendingGuestMockId='';
+if($('guestNameCancelBtn'))$('guestNameCancelBtn').onclick=()=>{$('guestNameModal').classList.add('hide');pendingGuestMockId=''};
+if($('guestNameGoBtn'))$('guestNameGoBtn').onclick=()=>{
+  const gn=($('guestNameIn').value||'').trim();
+  if(!gn){$('guestNameErr').textContent='তোমার নাম লিখতে হবে!';return}
+  $('guestNameErr').textContent='';
+  $('name').value=gn;
+  try{const p=loadProfile();p.name=gn;saveProfile(p)}catch(e){}
+  $('guestNameModal').classList.add('hide');
+  const mid=pendingGuestMockId;pendingGuestMockId='';
+  if(mid)startSenseiMock(mid,true);
+};
+async function startSenseiMock(id,skipGuestPrompt){
   const m=getMergedSenseiMocks().find(x=>x.id===id);
   if(!m){toast('Mock pawa jayni');return}
   if(m.locked){toast('Ei Mock-ti Sensei Lock kore rekhechen!');return}
+  if(!curStudent&&!skipGuestPrompt){
+    pendingGuestMockId=id;
+    $('guestNameIn').value=$('name').value.trim()||'';
+    $('guestNameErr').textContent='';
+    $('guestNameModal').classList.remove('hide');
+    $('guestNameIn').focus();
+    return;
+  }
   const name=$('name').value.trim()||(curStudent&&curStudent.name)||'Student';
   let senseiPdfPages=null,maxPage=0;
   if(m.hasPdf&&!m.driveId){
@@ -6688,7 +6826,7 @@ async function startSenseiMock(id){
       parts.push({label:'Listening',listen:true,mondai:lMds,pages:[],q:lTotQ,m:Math.max(1,+m.lm||30)});
     }
   }
-  const extraCfg={isSenseiMock:true};
+  const extraCfg={isSenseiMock:true,isMin30:!curStudent};
   if(m.keys&&(m.keys.k1||m.keys.k2||m.keys.k3))extraCfg.senseiKeys=m.keys;
   if(Array.isArray(m.qPts)&&m.qPts.length)extraCfg.senseiQPts=m.qPts;
   if(m.partTotals)extraCfg.senseiTotals=m.partTotals;
