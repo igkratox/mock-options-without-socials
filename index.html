@@ -625,12 +625,13 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
     <div id="lwSpinBox" class="hide" style="margin-top:18px">
       <div class="badge pend" style="font-size:13px;padding:6px 14px" id="lwStatusPill">অপেক্ষা করো…</div>
       <div id="lwWaitProg" class="hide" style="margin-top:12px">
-        <div id="lwWaitProgTxt" style="font-weight:700;font-size:14px"></div>
-        <div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <div id="lwWaitProgTxt" style="font-weight:800;font-size:14px"></div>
+        <div id="lwWaitingNames" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px"></div>
+        <div style="display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap">
           <button type="button" class="btn sec" id="lwDetailsBtn" style="margin:0;padding:6px 12px;font-size:12px;width:auto">Details</button>
           <button type="button" class="btn sec" id="lwChatOpenBtn" style="margin:0;padding:6px 14px;font-size:12px;width:auto;position:relative;display:inline-flex;align-items:center;gap:5px">💬 Message<span id="lwChatUnread" class="hide" style="position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)">0</span></button>
         </div>
-        <div id="lwDetailsBox" class="hide" style="margin-top:10px;text-align:left;border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--bg);font-size:12px"></div>
+        <div id="lwDetailsBox" class="hide" style="margin-top:10px;text-align:left;border:2px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg);font-size:12px;box-shadow:var(--sh-sm)"></div>
       </div>
     </div>
     <button type="button" class="btn sec" id="lwHomeBtn" style="margin-top:18px">Back to Home</button>
@@ -4183,16 +4184,40 @@ async function checkHashLive(){
       }
     }
     if(!$('liveWaitView').classList.contains('hide')){
+      renderLobbyChat(r);
       if(me&&me.status==='waiting_listen'){
         const activeStus=Object.values(r.students||{}).filter(s=>!s.kicked);
         const waitStus=activeStus.filter(s=>s.status==='waiting_listen');
         const pendStus=activeStus.filter(s=>s.status!=='waiting_listen'&&s.status!=='finished');
+        const doneStus=activeStus.filter(s=>s.status==='finished');
         $('lwWaitProg').classList.remove('hide');
         $('lwWaitProgTxt').textContent=`${waitStus.length} out of ${activeStus.length} have joined Listening section — waiting for ${pendStus.length} more`;
-        $('lwDetailsBox').innerHTML=pendStus.length
-          ?pendStus.map(s=>`<div style="padding:3px 0;border-bottom:1px dashed var(--bd)"><b>${esc(s.name||'Student')}</b> — ${esc(s.partLabel||'Exam')} · Q${s.cur||1} · <b>${fmt(s.rem||0)}</b> বাকি</div>`).join('')
-          :'<div class="mu">সবাই চলে এসেছে! Listening শুরু হচ্ছে…</div>';
-        renderLobbyChat(r);
+        if($('lwWaitingNames')){
+          $('lwWaitingNames').innerHTML=waitStus.map(s=>`<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--mint,#BBF7D0);color:#111827;border:1.5px solid var(--bd);font-size:11px;font-weight:800">⏳ ${esc(s.name||'Student')}</span>`).join('');
+        }
+        const detBtn=$('lwDetailsBtn');
+        if(detBtn)detBtn.textContent=`Details (${activeStus.length})`;
+        const detRows=[];
+        if(pendStus.length){
+          detRows.push(`<div style="font-weight:900;color:var(--bad);margin-bottom:4px">📝 এখনো Exam-এ আছে (${pendStus.length}):</div>`);
+          pendStus.forEach(s=>{
+            const pLbl=s.partLabel||(s.part===1?'Part 2':'Part 1');
+            detRows.push(`<div style="padding:4px 0;border-bottom:1px dashed var(--bd)"><b>${esc(s.name||'Student')}</b> — <span style="color:var(--ac);font-weight:800">${esc(pLbl)}</span> · Q${s.cur||1} · <b>${fmt(s.rem||0)}</b> বাকি</div>`);
+          });
+        }
+        if(waitStus.length){
+          detRows.push(`<div style="font-weight:900;color:var(--ok);margin:${pendStus.length?'8px':'0'} 0 4px">⏳ Listening-এ অপেক্ষা করছে (${waitStus.length}):</div>`);
+          waitStus.forEach(s=>{
+            detRows.push(`<div style="padding:3px 0;border-bottom:1px dashed var(--bd)"><b>${esc(s.name||'Student')}</b> — Listening Lobby (Ready)</div>`);
+          });
+        }
+        if(doneStus.length){
+          detRows.push(`<div style="font-weight:900;color:var(--mu);margin:8px 0 4px">✅ শেষ করেছে (${doneStus.length}):</div>`);
+          doneStus.forEach(s=>{
+            detRows.push(`<div style="padding:3px 0"><b>${esc(s.name||'Student')}</b> — Finished</div>`);
+          });
+        }
+        $('lwDetailsBox').innerHTML=detRows.length?detRows.join(''):'<div class="mu">সবাই চলে এসেছে! Listening শুরু হচ্ছে…</div>';
         if(r.hasListen&&!r.onlyListen&&!r.listenStarted&&activeStus.length>0&&pendStus.length===0){
           db().ref('rooms/'+rid).update({listenStarted:true,lobbyChat:null});
         }
@@ -4366,7 +4391,7 @@ function updateLobbyChatBadge(entries){
     badge.textContent='0';
   }
 }
-function renderLobbyChat(r){
+function renderLobbyChat(r,force){
   if(liveRoomId!==lobbyChatRoom||!r||!r.lobbyChat){
     lobbyChatRoom=liveRoomId||'';
     if(!r||!r.lobbyChat)lobbyChatSeen.clear();
@@ -4376,7 +4401,7 @@ function renderLobbyChat(r){
   const listEl=$('lwChatList');if(!listEl)return;
   const msgs=entries.map(([,m])=>m);
   const sig=liveRoomId+':'+(msgs.length?(msgs.length+':'+(msgs[msgs.length-1].ts||0)):'0');
-  if(sig===lastLobbyChatSig)return;
+  if(!force&&sig===lastLobbyChatSig)return;
   lastLobbyChatSig=sig;
   if(!msgs.length){
     listEl.innerHTML='<div class="mu" style="font-size:12px;text-align:center;padding:8px 0">এখনো কোনো মেসেজ নেই… কথা বলো!</div>';
@@ -4385,7 +4410,7 @@ function renderLobbyChat(r){
   listEl.innerHTML=msgs.map(m=>{
     const isMe=m.sid===liveStuId;
     const tStr=m.ts?new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
-    return `<div style="align-self:${isMe?'flex-end':'flex-start'};max-width:85%;padding:6px 10px;border-radius:10px;background:${isMe?'var(--ac-soft)':'var(--card)'};border:1px solid ${isMe?'var(--ac)':'var(--bd)'}">
+    return `<div style="align-self:${isMe?'flex-end':'flex-start'};max-width:85%;padding:6px 10px;border-radius:10px;background:${isMe?'var(--ac-soft)':'var(--card)'};border:1.5px solid ${isMe?'var(--ac)':'var(--bd)'}">
       <div style="font-size:11px;color:var(--mu);margin-bottom:2px"><b>${esc(isMe?'You':(m.name||'Student'))}</b> · ${esc(tStr)}</div>
       <div style="word-break:break-word;white-space:pre-wrap">${esc(m.text)}</div>
     </div>`;
@@ -4393,18 +4418,21 @@ function renderLobbyChat(r){
   listEl.scrollTop=listEl.scrollHeight;
 }
 function sendLobbyChat(){
-  if(!liveRoomId||!liveStuId)return;
+  if(!liveRoomId||!liveStuId){toast('Live room-এ যুক্ত নেই!');return}
   const inp=$('lwChatIn'),text=(inp.value||'').trim().slice(0,300);
   if(!text)return;
   inp.value='';
   const name=(liveRoom&&liveRoom.students&&liveRoom.students[liveStuId]&&liveRoom.students[liveStuId].name)||cfg?.name||'Student';
-  db().ref('rooms/'+liveRoomId+'/lobbyChat').push({sid:liveStuId,name,text,ts:Date.now()});
+  db().ref('rooms/'+liveRoomId+'/lobbyChat').push({sid:liveStuId,name,text,ts:Date.now()}).catch(e=>toast('Message পাঠানো যায়নি: '+e.message));
+  inp.focus();
 }
 $('lwChatOpenBtn').onclick=()=>{
   $('lwChatModal').classList.remove('hide');
+  renderLobbyChat(liveRoom,true);
   updateLobbyChatBadge(getLobbyChatEntries(liveRoom));
   const listEl=$('lwChatList');
   if(listEl)listEl.scrollTop=listEl.scrollHeight;
+  $('lwChatIn')?.focus();
 };
 $('lwChatCloseBtn').onclick=()=>$('lwChatModal').classList.add('hide');
 $('lwChatModal').onclick=e=>{if(e.target===$('lwChatModal'))$('lwChatModal').classList.add('hide')};
