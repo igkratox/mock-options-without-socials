@@ -2412,7 +2412,7 @@ function buildCertCardHtml(meSm,meta){
   const p12MinOk=meSm.p12MinOk||0;
   const p12Ok=isMin30?(meSm.p12>=30):(p12Score>=meSm.p12Min&&meSm.p12>=p12MinOk);
   const p12Hint=isMin30?`Min 30/${meSm.p12Q} সঠিক`:`Min ${p12MinOk} সঠিক & ${meSm.p12Min}`;
-  const meStatsHtml=!meSm.pass?'':(meta.onlyListen
+  const meStatsHtml=(meta.onlyListen
     ?(()=>{const lMinOk=lTotQ>=10?10:Math.ceil(lTotQ*0.42),lOk=meSm.s3>=meSm.lMinScore&&meSm.p3>=lMinOk;return `<div class="stat" style="margin-top:8px"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · Min ${lMinOk} সঠিক & ${meSm.lMinScore})</span><b>${meSm.s3} / ${meSm.maxTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})()
     :(meta.onePart
       ?`<div class="stat" style="margin-top:8px"><span>Part 1 (${meSm.p1}/${meta.p1q} টি সঠিক · Min ${p12MinOk} সঠিক)</span><b>${meSm.s1} / ${meSm.p1Tot} <span style="color:${meSm.p1>=p12MinOk?'var(--ok)':'var(--bad)'}">${meSm.p1>=p12MinOk?'✓':'✕'}</span></b></div>
@@ -2438,8 +2438,8 @@ function buildCertCardHtml(meSm,meta){
         :`<div style="font-size:24px;font-weight:800;color:var(--bad)">FAIL</div>`}
     </div>
     <div style="margin-bottom:8px"><span class="pill ${meSm.pass?'live':'end'}" style="font-size:13px;padding:4px 12px">${esc(meSm.statusLabel)}</span></div>
-    ${meSm.pass?`<div style="text-align:left;border-top:1px solid var(--bd);padding-top:8px">${meStatsHtml}</div>
-    <div class="stat" style="margin-top:4px;border-top:1px solid var(--bd);padding-top:6px"><span>Total (${passFootLbl})</span><b>${meSm.finalTot} / ${meSm.maxTot}</b></div>`:''}
+    <div style="text-align:left;border-top:1px solid var(--bd);padding-top:8px">${meStatsHtml}</div>
+    ${meSm.pass?`<div class="stat" style="margin-top:4px;border-top:1px solid var(--bd);padding-top:6px"><span>Total (${passFootLbl})</span><b>${meSm.finalTot} / ${meSm.maxTot}</b></div>`:''}
   </div>`;
 }
 function showReport(keepTime,preserveScroll){
@@ -2778,6 +2778,12 @@ function saveReportImage(mode='sheet'){
       ctx.fillText('FAIL',W/2,circY+8);
       ctx.font='bold 16px system-ui,sans-serif';
       ctx.fillText(sm.statusLabel||'FAIL ✕',W/2,circY+98);
+      ctx.fillStyle='#6b7280';ctx.font='14px system-ui,sans-serif';
+      const lTotQ=certMeta.lTotQ||0;
+      const partLine=certMeta.onlyListen?`Listening: ${sm.p3}/${lTotQ} Qs`
+        :(certMeta.onePart?`Part 1: ${sm.p1}/${certMeta.p1q||0} Qs`+(certMeta.hasListen?`  ·  Listening: ${sm.p3}/${lTotQ} Qs`:'')
+        :`Total Correct (P1+P2): ${sm.p1}+${sm.p2}=${sm.p12}/${sm.p12Q}`+(certMeta.hasListen?`  ·  Listening: ${sm.p3}/${lTotQ} Qs`:''));
+      ctx.fillText(partLine,W/2,circY+124);
     }
     ctx.textAlign='left';
   }
