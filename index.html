@@ -54,7 +54,7 @@ button:active{transform:translate(2px,2px)}
 .pbar>i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 .main{flex:1;min-height:0;display:flex;position:relative}
 .qpane{flex:1;min-height:0;overflow:auto;padding:4px!important;touch-action:pan-x pan-y}
-html,body{touch-action:pan-x pan-y;overscroll-behavior:none;max-width:100%;overflow-x:hidden}
+html,body{touch-action:pan-x pan-y;overscroll-behavior:none;max-width:100%;overflow-x:clip}
 #pages{width:100%}
 .qpane canvas{display:block;width:100%;height:auto;margin:0 0 6px;background:#fff;border-radius:6px;border:2px solid var(--bd)}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:5}
@@ -575,7 +575,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none;max-width:100%;overf
 </div>
 
 <!-- Live Student Join / Wait View -->
-<div id="liveWaitView" class="wrap hide" style="padding-top:20px">
+<div id="liveWaitView" class="wrap hide" style="padding-top:20px;padding-bottom:36px">
   <div class="jp-nav">
     <div class="jp-brand">
       <div class="jp-logo">日</div>
@@ -1295,7 +1295,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none;max-width:100%;overf
         <button type="button" class="btn sec" id="lcSumPngBtn">Download Summary PNG</button>
       </div>
     </div>
-    <div id="lcPubBar" class="hide" style="margin-top:10px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <div id="lcPubBar" style="margin-top:10px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <select id="lcResultType" style="flex:1;min-width:210px;font-size:13px;padding:8px 10px">
         <option value="1">Type 1: Only Number & Question Count</option>
         <option value="2">Type 2: Number + Student Answers (Green/Red)</option>
@@ -3689,10 +3689,33 @@ function resolveRoomPartPages(rPdf,spec,fallbackAll){
   const parsed=parsePages(s,999);
   return parsed.length?parsed:(fallbackAll?allP:[]);
 }
+function splitTwoPartPages(allP,p1Spec,p2Spec,p1q,p2q){
+  if(!allP.length)return[[],[]];
+  const isAuto=s=>{const t=(s||'').trim().toLowerCase();return !t||t==='auto'};
+  const p1Parsed=isAuto(p1Spec)?[]:parsePages(p1Spec,999).filter(n=>allP.includes(n));
+  const p2Parsed=isAuto(p2Spec)?[]:parsePages(p2Spec,999).filter(n=>allP.includes(n));
+  if(p1Parsed.length&&p2Parsed.length)return[p1Parsed,p2Parsed];
+  if(p1Parsed.length){
+    const last1=Math.max(...p1Parsed);
+    const after=allP.filter(n=>n>last1);
+    return[p1Parsed,after.length?after:allP.filter(n=>!p1Parsed.includes(n))];
+  }
+  if(p2Parsed.length){
+    const first2=Math.min(...p2Parsed);
+    const before=allP.filter(n=>n<first2);
+    return[before.length?before:allP.filter(n=>!p2Parsed.includes(n)),p2Parsed];
+  }
+  if(allP.length===1)return[allP,allP];
+  const q1=Math.max(1,+p1q||21),q2=Math.max(1,+p2q||22);
+  const splitAt=Math.max(1,Math.min(allP.length-1,Math.round(allP.length*q1/(q1+q2))));
+  return[allP.slice(0,splitAt),allP.slice(splitAt)];
+}
 function buildLiveParts(r){
   const rPdf=getRoomPdf(r,r===liveRoom?liveRoomId:(r===lcRoomData?lcRoomId:''));
-  const p1p=resolveRoomPartPages(rPdf,r.p1pages,true);
-  const p2p=resolveRoomPartPages(rPdf,r.p2pages,true);
+  const allP=rPdf?Object.keys(rPdf).map(Number).filter(n=>n>0&&rPdf[n]).sort((a,b)=>a-b):[];
+  const [p1p,p2p]=(!r.onePart&&!r.onlyListen)
+    ?splitTwoPartPages(allP,r.p1pages,r.p2pages,r.p1q,r.p2q)
+    :[resolveRoomPartPages(rPdf,r.p1pages,true),[]];
   const p3p=resolveRoomPartPages(rPdf,r.p3pages,!!r.onlyListen);
   const lMds=roomMondai(r),lTotQ=lMds.reduce((s,x)=>s+x.q,0);
   if(r.onlyListen)return[{label:'Listening',listen:true,mondai:lMds,pages:p3p,pageRange:r.p3pages||'',q:lTotQ,m:r.lm||30}];
@@ -4152,7 +4175,13 @@ async function checkHashLive(){
           if(!P||P.listen||(P.pageRange||'')===(newRange||''))return;
           P.pageRange=newRange||'';
           const rPdf=getRoomPdf(r,rid);
-          P.pages=resolveRoomPartPages(rPdf,newRange,true);
+          if(!r.onePart&&!r.onlyListen&&rPdf){
+            const allP=Object.keys(rPdf).map(Number).filter(n=>n>0&&rPdf[n]).sort((a,b)=>a-b);
+            const [s1,s2]=splitTwoPartPages(allP,r.p1pages,r.p2pages,r.p1q,r.p2q);
+            P.pages=idx===0?s1:s2;
+          }else{
+            P.pages=resolveRoomPartPages(rPdf,newRange,true);
+          }
           if(!$('exam').classList.contains('hide')&&part===idx){
             if(cfg.driveId){
               const hint=$('driveWrap').querySelector('.drv-hint');
@@ -4919,6 +4948,9 @@ $('exCreateBtn').onclick=()=>{
     p1q=21;p2q=22;lq=hasListen?24:0;
     p1m=20;p2m=40;lm=30;
     passTotal=hasListen?80:58;
+    p1pages=$('exP1pages').value.trim();
+    p2pages=$('exP2pages').value.trim();
+    p3pages=$('exP3pages').value.trim();
   }else{
     p1q=Math.max(0,+$('exP1q').value||0);
     p2q=Math.max(0,+$('exP2q').value||0);
@@ -4997,8 +5029,9 @@ $('ecGoBtn').onclick=async()=>{
     try{
       if(!exPdf){await setWorker();exPdf=await pdfjsLib.getDocument({data:await rawFile.arrayBuffer()}).promise}
       const allPages=Array.from({length:exPdf.numPages},(_,k)=>k+1);
-      const p1Arr=(!onlyListen&&p1pages&&p1pages!=='auto')?parsePages(p1pages,exPdf.numPages):allPages;
-      const p2Arr=(!onePart&&!onlyListen&&p2pages&&p2pages!=='auto')?parsePages(p2pages,exPdf.numPages):allPages;
+      const [p1Auto,p2Auto]=(!onePart&&!onlyListen)?splitTwoPartPages(allPages,p1pages,p2pages,p1q,p2q):[allPages,[]];
+      const p1Arr=onlyListen?[]:(onePart?((p1pages&&p1pages.toLowerCase()!=='auto')?parsePages(p1pages,exPdf.numPages):allPages):p1Auto);
+      const p2Arr=(onePart||onlyListen)?[]:p2Auto;
       const lPages=pendingExDraft.hasListen?(p3pages?parsePages(p3pages,exPdf.numPages):(onlyListen?allPages:[])):[];
       const need=new Set([...(onlyListen?[]:p1Arr),...((onePart||onlyListen)?[]:p2Arr),...lPages]);
       if(!need.size)throw new Error('কোনো valid page পাওয়া যায়নি।');
@@ -5500,7 +5533,7 @@ function openLiveControl(rid){
     const onAlRem=s=>{if(!lcRoomData||!lcRoomData.alerts)return;delete lcRoomData.alerts[s.key];scheduleLcRender()};
     alRef.on('child_added',onAlAdd);alRef.on('child_changed',onAlAdd);alRef.on('child_removed',onAlRem);
     lcUnsubs.push(()=>alRef.off('child_added',onAlAdd),()=>alRef.off('child_changed',onAlAdd),()=>alRef.off('child_removed',onAlRem));
-    const lcCtrlKeys=['status','linkLocked','p1q','p2q','p1Tot','p2Tot','lTot','p1pages','p2pages','pdfUrl','hasPdf','hasListen','onlyListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','kioskEnabled','appOnly','published','notice','globalDeltaTs','globalDeltaSec','qPts','passTotal','gradeMode','resultType','lMondai','keys'];
+    const lcCtrlKeys=['status','linkLocked','p1q','p2q','p1Tot','p2Tot','lTot','p1pages','p2pages','pdfUrl','hasPdf','hasListen','onlyListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','kioskEnabled','appOnly','published','graded','publicRanking','qStats','chors','notice','globalDeltaTs','globalDeltaSec','qPts','passTotal','gradeMode','resultType','lMondai','keys'];
     lcCtrlKeys.forEach(k=>{
       const kr=baseLcRef.child(k);
       const onK=s=>{
@@ -6133,7 +6166,7 @@ $('lcPublicRank').onchange=async()=>{
 };
 $('lcFinalPublishBtn').onclick=async()=>{
   if(!lcRoomData)return;
-  if($('lcKey1').value.trim()||$('lcKey2').value.trim()||$('lcKey3').value.trim()){
+  if(!lcRoomData.graded||$('lcKey1').value.trim()||$('lcKey2').value.trim()||$('lcKey3').value.trim()){
     const ok=await gradeRoomWithCurrentKeys(true);
     if(!ok)return;
   }
@@ -6277,8 +6310,7 @@ $('lsBackBtn').onclick=returnFromLivePanel;
 $('lsOpenCtrlBtn').onclick=()=>{if(lcRoomId)openLiveControl(lcRoomId)};
 
 function renderLiveSummary(r,stus){
-  const showPubBar=!!(r.graded||r.published||r.keys);
-  $('lcPubBar').classList.toggle('hide',!showPubBar);
+  $('lcPubBar').classList.remove('hide');
   $('lcPubBadge').classList.toggle('hide',!r.published);
   $('lcResultType').value=String(r.resultType||'3');
   $('lcPublicRank').checked=r.publicRanking!==false;
