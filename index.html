@@ -54,7 +54,8 @@ button:active{transform:translate(2px,2px)}
 .pbar>i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 .main{flex:1;min-height:0;display:flex;position:relative}
 .qpane{flex:1;min-height:0;overflow:auto;padding:4px!important;touch-action:pan-x pan-y}
-html,body{touch-action:pan-x pan-y;overscroll-behavior:none;max-width:100%;overflow-x:clip}
+html{max-width:100%}
+body{touch-action:manipulation;overscroll-behavior-y:contain;max-width:100%;overflow-x:clip}
 #pages{width:100%}
 .qpane canvas{display:block;width:100%;height:auto;margin:0 0 6px;background:#fff;border-radius:6px;border:2px solid var(--bd)}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:5}
@@ -504,7 +505,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none;max-width:100%;overf
   </div>
 </div>
 
-<div id="report" class="wrap hide" style="max-width:760px">
+<div id="report" class="wrap hide" style="max-width:760px;padding-bottom:40px">
   <h1>Report Card</h1>
   <div class="mu" id="repName"></div>
   <div id="repBody"></div>
@@ -2441,7 +2442,9 @@ function buildCertCardHtml(meSm,meta){
     <div class="stat" style="margin-top:4px;border-top:1px solid var(--bd);padding-top:6px"><span>Total (${passFootLbl})</span><b>${meSm.finalTot} / ${meSm.maxTot}</b></div>`:''}
   </div>`;
 }
-function showReport(keepTime){
+function showReport(keepTime,preserveScroll){
+  const prevScrollY=preserveScroll?(window.scrollY||document.documentElement.scrollTop||0):0;
+  const wasAllResOpen=preserveScroll&&$('allResBox')&&!$('allResBox').classList.contains('hide');
   stopYt();
   hideAllViews();
   $('report').classList.remove('hide');
@@ -2666,12 +2669,19 @@ function showReport(keepTime){
     };
   }
   const seeBtn=$('seeAllResBtn');
-  if(seeBtn)seeBtn.onclick=()=>{
-    const box=$('allResBox');if(!box)return;
-    const h=box.classList.toggle('hide');
-    seeBtn.textContent=h?`🏆 See Everyone's Result (${lastLiveCertMeta?.totRows||''} Students)`:'▲ Hide Everyone\'s Result';
-  };
-  window.scrollTo(0,0);
+  if(seeBtn){
+    if(wasAllResOpen){
+      const box=$('allResBox');
+      if(box){box.classList.remove('hide');seeBtn.textContent='▲ Hide Everyone\'s Result'}
+    }
+    seeBtn.onclick=()=>{
+      const box=$('allResBox');if(!box)return;
+      const h=box.classList.toggle('hide');
+      seeBtn.textContent=h?`🏆 See Everyone's Result (${lastLiveCertMeta?.totRows||''} Students)`:'▲ Hide Everyone\'s Result';
+    };
+  }
+  if(preserveScroll)window.scrollTo(0,prevScrollY);
+  else window.scrollTo(0,0);
 }
 function saveReportImage(mode='sheet'){
   const wantCert=(mode==='cert'||mode==='both')&&!!lastLiveCertMeta;
@@ -3530,8 +3540,8 @@ function openVideoPreview(idx){
     showReport();
   });
 }
-let liveReportLoading=false;
-async function loadPublishedLiveReport(skipVideo){
+let liveReportLoading=false,lastPubReportSig='';
+async function loadPublishedLiveReport(skipVideo,preserveScroll){
   if(!liveRoomId||!liveStuId||liveReportLoading)return;
   liveReportLoading=true;
   try{
@@ -3552,13 +3562,14 @@ async function loadPublishedLiveReport(skipVideo){
         liveBatchRooms=Object.entries(bs.val()||{}).sort((a,b)=>(a[1].batchNum||1)-(b[1].batchNum||1));
       }catch(e){}
     }
+    lastPubReportSig=`${liveRoomId}|${!!liveRoom.published}|${liveRoom.publishedAt||''}|${liveRoom.resultType||''}|${liveRoom.publicRanking!==false}|${JSON.stringify(liveRoom.keys||null)}`;
     let seen=false;
     try{seen=localStorage.getItem('liveVidSeen_'+liveRoomId+'_'+liveStuId)==='1'}catch(e){}
     if(!skipVideo&&!seen){
       showLiveResultVideo(liveRoom,st);
       return;
     }
-    showReport();
+    showReport(false,!!preserveScroll);
   }finally{
     liveReportLoading=false;
   }
@@ -3595,22 +3606,19 @@ async function loadStuLiveHistory(){
         </div>
       </div>`;
     }).join('');
-    el.querySelectorAll('.stu-live-open').forEach(b=>b.onclick=()=>{
+    el.querySelectorAll('.stu-live-open').forEach(b=>b.onclick=async()=>{
       const found=valid.find(([rid])=>rid===b.dataset.rid);if(!found)return;
       const [rid,r]=found,s=r.students['u_'+curStudent.username];
       closeMenu();
       liveRoomId=rid;liveStuId='u_'+curStudent.username;liveRoom=r;liveDeduct=+(s.deduct||0);
       repTime=r.dateStr||'';
-      const parts=[
-        {label:'Part 1',listen:false,pages:[],q:r.p1q,m:r.p1m},
-        {label:'Part 2',listen:false,pages:[],q:r.p2q,m:r.p2m}
-      ];
-      if(r.hasListen)parts.push({label:'Listening',listen:true,mondai:roomMondai(r),pages:[],q:roomListenTotal(r),m:r.lm||30});
+      const parts=buildLiveParts(r);
       cfg={name:s.name||curStudent.name,driveId:r.driveId||'',examName:r.examName||'',ytId:'',style:$('style').value,parts};
       ans=parts.map((pt,i)=>unpackAns((s.ans&&s.ans[i])||'',pt.q));
       marks=parts.map((pt,i)=>unpackMarks((s.marks&&s.marks[i])||'',pt.q));
       used=Array.isArray(s.used)?s.used.slice():parts.map(()=>0);
-      showReport(true);
+      if(r.published)await loadPublishedLiveReport(true);
+      else showReport(true);
     });
   }catch(e){el.innerHTML='<div class="mu">Load করা যায়নি।</div>'}
 }
@@ -4008,7 +4016,7 @@ async function checkHashLive(){
       const onStu=sSnap=>{if(!liveRoom)return;if(!liveRoom.students)liveRoom.students={};liveRoom.students[liveStuId]=sSnap.val();handleRoomSnap(liveRoom)};
       stuRef.on('value',onStu);
       lightUnsubs.push(()=>stuRef.off('value',onStu));
-      const ctrlKeys=['status','published','notice','globalDeltaTs','globalDeltaSec','p1q','p2q','p1pages','p2pages','hasListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','ytSync','lMondai','p1Tot','p2Tot','lTot','passTotal','kioskEnabled','appOnly'];
+      const ctrlKeys=['status','published','publishedAt','resultType','publicRanking','notice','globalDeltaTs','globalDeltaSec','p1q','p2q','p1pages','p2pages','hasListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','ytSync','lMondai','p1Tot','p2Tot','lTot','passTotal','kioskEnabled','appOnly'];
       ctrlKeys.forEach(k=>{
         const kr=baseRef.child(k);
         const onK=kSnap=>{if(!liveRoom)return;liveRoom[k]=kSnap.val();handleRoomSnap(liveRoom)};
@@ -4259,7 +4267,8 @@ async function checkHashLive(){
         loadPublishedLiveReport();
       }
     }else if(!$('report').classList.contains('hide')&&r.published){
-      loadPublishedLiveReport(true);
+      const sig=`${rid}|${!!r.published}|${r.publishedAt||''}|${r.resultType||''}|${r.publicRanking!==false}|${JSON.stringify(r.keys||null)}`;
+      if(sig!==lastPubReportSig)loadPublishedLiveReport(true,true);
     }
     if(!$('exam').classList.contains('hide')&&cfg?.parts?.[part]?.listen){
       if(r.listenVideoStarted&&paused&&!examinerLocked){
