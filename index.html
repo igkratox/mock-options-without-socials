@@ -1784,7 +1784,10 @@ async function renderPages(list){
       img.src=src;img.style.width='100%';img.style.display='block';img.style.marginBottom='4px';
       els.push(img);
     }
-    $('pages').replaceChildren(...els);
+    if(els.length){$('pages').replaceChildren(...els);return}
+  }
+  if(!pdf&&liveRoomId&&liveRoom&&liveRoom.hasPdf&&!rPdf){
+    $('pages').innerHTML='<div class="mu" style="padding:28px 16px;text-align:center;font-weight:700">⏳ Question pages load হচ্ছে…</div>';
     return;
   }
   const boxes=[];for(const n of list)boxes.push(await getBox(n));
@@ -3666,7 +3669,10 @@ async function ensureRoomPdf(rid,r){
       if(cfg&&cfg.parts){
         const built=buildLiveParts(liveRoom);
         cfg.parts.forEach((pt,idx)=>{if(built[idx]&&built[idx].pages&&built[idx].pages.length)pt.pages=built[idx].pages});
-        if(!$('exam').classList.contains('hide')&&cfg.parts[part]&&cfg.parts[part].pages&&cfg.parts[part].pages.length)renderPages(cfg.parts[part].pages);
+        if(!$('exam').classList.contains('hide')&&cfg.parts[part]&&cfg.parts[part].pages&&cfg.parts[part].pages.length){
+          partPages=cfg.parts[part].pages;
+          renderPages(partPages);
+        }
       }
     }
     if(val&&rid===lcRoomId&&lcRoomData&&!$('liveControl').classList.contains('hide')){
@@ -3675,11 +3681,19 @@ async function ensureRoomPdf(rid,r){
     }
   }catch(e){delete roomPdfCache[rid]}
 }
+function resolveRoomPartPages(rPdf,spec,fallbackAll){
+  if(!rPdf)return[];
+  const allP=Object.keys(rPdf).map(Number).filter(n=>n>0&&rPdf[n]).sort((a,b)=>a-b);
+  const s=(spec||'').trim();
+  if(!s||s.toLowerCase()==='auto')return fallbackAll?allP:[];
+  const parsed=parsePages(s,999);
+  return parsed.length?parsed:(fallbackAll?allP:[]);
+}
 function buildLiveParts(r){
   const rPdf=getRoomPdf(r,r===liveRoom?liveRoomId:(r===lcRoomData?lcRoomId:''));
-  const p1p=rPdf&&r.p1pages?parsePages(r.p1pages,999):[];
-  const p2p=rPdf&&r.p2pages?parsePages(r.p2pages,999):[];
-  const p3p=rPdf&&r.p3pages?parsePages(r.p3pages,999):(r.onlyListen&&rPdf?Object.keys(rPdf).map(Number).sort((a,b)=>a-b):[]);
+  const p1p=resolveRoomPartPages(rPdf,r.p1pages,true);
+  const p2p=resolveRoomPartPages(rPdf,r.p2pages,true);
+  const p3p=resolveRoomPartPages(rPdf,r.p3pages,!!r.onlyListen);
   const lMds=roomMondai(r),lTotQ=lMds.reduce((s,x)=>s+x.q,0);
   if(r.onlyListen)return[{label:'Listening',listen:true,mondai:lMds,pages:p3p,pageRange:r.p3pages||'',q:lTotQ,m:r.lm||30}];
   const parts=r.onePart
@@ -4138,7 +4152,7 @@ async function checkHashLive(){
           if(!P||P.listen||(P.pageRange||'')===(newRange||''))return;
           P.pageRange=newRange||'';
           const rPdf=getRoomPdf(r,rid);
-          P.pages=rPdf&&newRange?parsePages(newRange,999):[];
+          P.pages=resolveRoomPartPages(rPdf,newRange,true);
           if(!$('exam').classList.contains('hide')&&part===idx){
             if(cfg.driveId){
               const hint=$('driveWrap').querySelector('.drv-hint');
