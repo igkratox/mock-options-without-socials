@@ -3628,7 +3628,7 @@ async function loadStuLiveHistory(){
     });
   }catch(e){el.innerHTML='<div class="mu">Load করা যায়নি।</div>'}
 }
-const roomPdfCache={};
+const roomPdfCache={},roomPdfVerCache={},roomPdfLoading={},roomPdfCheckedSig={};
 function idbPdfOpen(){
   return new Promise((res,rej)=>{
     if(!window.indexedDB)return rej();
@@ -3668,22 +3668,57 @@ async function idbPdfSet(k,v){
 function getRoomPdf(r,rid){
   return (r&&r.pdfPages)||(rid&&roomPdfCache[rid])||null;
 }
+function roomMissingPages(r,val){
+  if(!r||!val)return false;
+  const specs=[r.p1pages];
+  if(!r.onePart)specs.push(r.p2pages);
+  if(r.hasListen||r.onlyListen)specs.push(r.p3pages);
+  for(const sp of specs){
+    const s=(sp||'').trim();
+    if(!s||s.toLowerCase()==='auto')continue;
+    if(parsePages(s,999).some(n=>!val[n]))return true;
+  }
+  return false;
+}
 async function ensureRoomPdf(rid,r){
-  if(!rid||!r||r.pdfPages||!r.hasPdf||roomPdfCache[rid]!==undefined)return;
-  roomPdfCache[rid]=null;
+  if(!rid||!r||r.pdfPages||!r.hasPdf)return;
+  if(roomPdfLoading[rid])return;
+  const ver=r.pdfVer||0;
+  const sig=`${ver}|${r.p1pages||''}|${r.p2pages||''}|${r.p3pages||''}`;
+  const needInit=roomPdfCache[rid]===undefined;
+  const needVer=!!(ver&&roomPdfVerCache[rid]!==ver);
+  const needMissing=!!(roomPdfCache[rid]&&roomMissingPages(r,roomPdfCache[rid])&&roomPdfCheckedSig[rid]!==sig);
+  if(!needInit&&!needVer&&!needMissing)return;
+  roomPdfLoading[rid]=true;
+  roomPdfCheckedSig[rid]=sig;
+  if(needInit)roomPdfCache[rid]=null;
   try{
-    let val=await idbPdfGet('room_'+rid);
+    let val=null;
+    if(needInit&&!needVer){
+      const cached=await idbPdfGet('room_'+rid);
+      const idbVer=ver?(await idbPdfGet('room_ver_'+rid)):0;
+      if(cached&&(!ver||idbVer===ver)&&!roomMissingPages(r,cached))val=cached;
+    }
     if(!val){
       const snap=await db().ref('roomPdfs/'+rid).once('value');
       val=snap.val();
-      if(val)idbPdfSet('room_'+rid,val);
+      if(val){
+        idbPdfSet('room_'+rid,val);
+        if(ver)idbPdfSet('room_ver_'+rid,ver);
+      }
     }
     roomPdfCache[rid]=val||null;
+    if(ver)roomPdfVerCache[rid]=ver;
     if(val&&rid===liveRoomId&&liveRoom&&typeof buildLiveParts==='function'){
       if(cfg&&cfg.parts){
         const built=buildLiveParts(liveRoom);
-        cfg.parts.forEach((pt,idx)=>{if(built[idx]&&built[idx].pages&&built[idx].pages.length)pt.pages=built[idx].pages});
-        if(!$('exam').classList.contains('hide')&&cfg.parts[part]&&cfg.parts[part].pages&&cfg.parts[part].pages.length){
+        cfg.parts.forEach((pt,idx)=>{
+          if(built[idx]&&built[idx].pages&&built[idx].pages.length){
+            pt.pages=built[idx].pages;
+            pt.pageRange=built[idx].pageRange||'';
+          }
+        });
+        if(!$('exam').classList.contains('hide')&&cfg.parts[part]&&!cfg.parts[part].listen&&cfg.parts[part].pages&&cfg.parts[part].pages.length){
           partPages=cfg.parts[part].pages;
           renderPages(partPages);
         }
@@ -3693,7 +3728,11 @@ async function ensureRoomPdf(rid,r){
       const ks=Object.keys(val).map(Number).sort((a,b)=>a-b);
       if(ks.length&&$('lcPageAvail'))$('lcPageAvail').textContent=`Uploaded PDF Pages: ${ks.join(', ')}`+(exPdf?` · Local PDF: 1–${exPdf.numPages}`:'');
     }
-  }catch(e){delete roomPdfCache[rid]}
+  }catch(e){
+    if(needInit)delete roomPdfCache[rid];
+  }finally{
+    delete roomPdfLoading[rid];
+  }
 }
 function resolveRoomPartPages(rPdf,spec,fallbackAll){
   if(!rPdf)return[];
@@ -4022,7 +4061,7 @@ async function checkHashLive(){
       const onStu=sSnap=>{if(!liveRoom)return;if(!liveRoom.students)liveRoom.students={};liveRoom.students[liveStuId]=sSnap.val();handleRoomSnap(liveRoom)};
       stuRef.on('value',onStu);
       lightUnsubs.push(()=>stuRef.off('value',onStu));
-      const ctrlKeys=['status','published','publishedAt','resultType','publicRanking','notice','globalDeltaTs','globalDeltaSec','p1q','p2q','p1pages','p2pages','hasListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','ytSync','lMondai','p1Tot','p2Tot','lTot','passTotal','kioskEnabled','appOnly'];
+      const ctrlKeys=['status','published','publishedAt','resultType','publicRanking','notice','globalDeltaTs','globalDeltaSec','p1q','p2q','p1pages','p2pages','pdfVer','hasListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','ytSync','lMondai','p1Tot','p2Tot','lTot','passTotal','kioskEnabled','appOnly'];
       ctrlKeys.forEach(k=>{
         const kr=baseRef.child(k);
         const onK=kSnap=>{if(!liveRoom)return;liveRoom[k]=kSnap.val();handleRoomSnap(liveRoom)};
@@ -4186,16 +4225,21 @@ async function checkHashLive(){
         if(!r.onePart)syncPartQ(1,r.p2q,'Part 2');
         const syncPartPages=(idx,newRange,lbl)=>{
           const P=cfg.parts[idx];
-          if(!P||P.listen||(P.pageRange||'')===(newRange||''))return;
-          P.pageRange=newRange||'';
+          if(!P||P.listen)return;
+          const rangeChanged=(P.pageRange||'')!==(newRange||'');
           const rPdf=getRoomPdf(r,rid);
+          let nextPages=P.pages||[];
           if(!r.onePart&&!r.onlyListen&&rPdf){
             const allP=Object.keys(rPdf).map(Number).filter(n=>n>0&&rPdf[n]).sort((a,b)=>a-b);
             const [s1,s2]=splitTwoPartPages(allP,r.p1pages,r.p2pages,r.p1q,r.p2q);
-            P.pages=idx===0?s1:s2;
-          }else{
-            P.pages=resolveRoomPartPages(rPdf,newRange,true);
+            nextPages=idx===0?s1:s2;
+          }else if(rPdf){
+            nextPages=resolveRoomPartPages(rPdf,newRange,true);
           }
+          const pagesChanged=nextPages.join(',')!==(P.pages||[]).join(',');
+          if(!rangeChanged&&!pagesChanged)return;
+          P.pageRange=newRange||'';
+          P.pages=nextPages;
           if(!$('exam').classList.contains('hide')&&part===idx){
             if(cfg.driveId){
               const hint=$('driveWrap').querySelector('.drv-hint');
@@ -4207,7 +4251,7 @@ async function checkHashLive(){
               partPages=P.pages;
               renderPages(partPages);
             }
-            toast(`Sensei ${lbl}-এর Pages পরিবর্তন করেছেন!`);
+            if(rangeChanged)toast(`Sensei ${lbl}-এর Pages পরিবর্তন করেছেন!`);
           }
         };
         syncPartPages(0,r.p1pages,'Part 1');
@@ -5548,7 +5592,7 @@ function openLiveControl(rid){
     const onAlRem=s=>{if(!lcRoomData||!lcRoomData.alerts)return;delete lcRoomData.alerts[s.key];scheduleLcRender()};
     alRef.on('child_added',onAlAdd);alRef.on('child_changed',onAlAdd);alRef.on('child_removed',onAlRem);
     lcUnsubs.push(()=>alRef.off('child_added',onAlAdd),()=>alRef.off('child_changed',onAlAdd),()=>alRef.off('child_removed',onAlRem));
-    const lcCtrlKeys=['status','linkLocked','p1q','p2q','p1Tot','p2Tot','lTot','p1pages','p2pages','pdfUrl','hasPdf','hasListen','onlyListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','kioskEnabled','appOnly','published','graded','publicRanking','qStats','chors','notice','globalDeltaTs','globalDeltaSec','qPts','passTotal','gradeMode','resultType','lMondai','keys'];
+    const lcCtrlKeys=['status','linkLocked','p1q','p2q','p1Tot','p2Tot','lTot','p1pages','p2pages','pdfVer','pdfUrl','hasPdf','hasListen','onlyListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','kioskEnabled','appOnly','published','graded','publicRanking','qStats','chors','notice','globalDeltaTs','globalDeltaSec','qPts','passTotal','gradeMode','resultType','lMondai','keys'];
     lcCtrlKeys.forEach(k=>{
       const kr=baseLcRef.child(k);
       const onK=s=>{
@@ -5817,9 +5861,10 @@ $('lcSavePagesBtn').onclick=async()=>{
   if(!p1list.length||(!r.onePart&&!p2list.length)){toast('সঠিক page range দাও (যেমন: 1-5)।');return}
   const upd={p1pages:p1raw};
   if(!r.onePart)upd.p2pages=p2raw;
+  if(r.hasPdf&&!r.pdfPages&&!getRoomPdf(r,lcRoomId))await ensureRoomPdf(lcRoomId,r);
   const lcPdf=getRoomPdf(r,lcRoomId);
-  if(lcPdf){
-    const merged={...lcPdf};
+  if(lcPdf||(r.hasPdf&&!r.pdfPages&&exPdf)){
+    const merged={...(lcPdf||{})};
     const need=[...new Set([...p1list,...p2list])].filter(n=>!merged[n]);
     if(need.length){
       if(exPdf&&need.every(n=>n<=exPdf.numPages)){
@@ -5831,9 +5876,13 @@ $('lcSavePagesBtn').onclick=async()=>{
             await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
             merged[n]=c.toDataURL('image/jpeg',0.72);
           }
+          upd.pdfVer=Date.now();
           if(r.pdfPages)upd.pdfPages=merged;
           else{
             roomPdfCache[lcRoomId]=merged;
+            roomPdfVerCache[lcRoomId]=upd.pdfVer;
+            idbPdfSet('room_'+lcRoomId,merged);
+            idbPdfSet('room_ver_'+lcRoomId,upd.pdfVer);
             await db().ref('roomPdfs/'+lcRoomId).set(merged);
           }
         }catch(e){
@@ -5842,7 +5891,7 @@ $('lcSavePagesBtn').onclick=async()=>{
         }
         btn.disabled=false;btn.textContent='Save Pages';
       }else{
-        const avail=Object.keys(lcPdf).map(Number).sort((a,b)=>a-b).join(', ');
+        const avail=Object.keys(merged).map(Number).sort((a,b)=>a-b).join(', ');
         toast(`Page ${need.join(', ')} upload করা নেই! Available: ${avail}`);
         return;
       }
