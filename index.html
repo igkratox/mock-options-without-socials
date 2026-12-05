@@ -1598,6 +1598,7 @@ function beginExam(name,driveId,parts,examName,ytId,listenDriveId,listenMaxSec,e
   flags=parts.map(()=>[]);
   used=parts.map(()=>0);
   $('driveWrap').innerHTML='';$('driveWrap').classList.add('hide');$('pages').classList.remove('hide');
+  if(!driveId&&$('file')&&$('file').files&&$('file').files[0])saveActivePdf($('file').files[0]);
   hideAllViews();$('exam').classList.remove('hide');window.scrollTo(0,0);
   startPart(0);
 }
@@ -2055,6 +2056,8 @@ function finishPart(auto){
       return;
     }
     clearActiveExam();
+    syncStudentLive(true);
+    db().ref(`rooms/${liveRoomId}/students/${liveStuId}`).update({status:'finished',used:used.map(x=>Math.round(x||0)),updatedAt:Date.now()});
     if(liveRoom&&liveRoom.published){loadPublishedLiveReport();return}
     setLiveWait('finished','Exam শেষ হয়েছে!','Sensei Answer Key publish করলে এখানেই তোমার Result Card দেখাবে…','Result-এর জন্য অপেক্ষা করা হচ্ছে');
     return;
@@ -2409,17 +2412,18 @@ function buildCertCardHtml(meSm,meta){
   const lTotQ=meta.lTotQ;
   const p12Score=Math.round((meSm.s1+meSm.s2)*10)/10;
   const isMin30=!!(meSm.isSensei43||meSm.isMin30);
-  const p12MinOk=meSm.p12MinOk||0;
-  const p12Ok=isMin30?(meSm.p12>=30):(p12Score>=meSm.p12Min&&meSm.p12>=p12MinOk);
-  const p12Hint=isMin30?`Min 30/${meSm.p12Q} সঠিক`:`Min ${p12MinOk} সঠিক & ${meSm.p12Min}`;
+  const p12Ok=isMin30?(meSm.p12>=Math.min(30,meSm.p12Q||30)):(p12Score>=meSm.p12Min);
+  const p12Hint=isMin30?`Min ${Math.min(30,meSm.p12Q||30)}/${meSm.p12Q} সঠিক`:`Min ${meSm.p12Min}`;
+  const lCheckOk=lTotQ=>isMin30?(meSm.p3>=meSm.lMinOk):(meSm.s3>=meSm.lMinScore);
+  const lCheckHint=lTotQ=>isMin30?`Min ${meSm.lMinOk} সঠিক`:`Min ${meSm.lMinScore}`;
   const meStatsHtml=(meta.onlyListen
-    ?(()=>{const lMinOk=lTotQ>=10?10:Math.ceil(lTotQ*0.42),lOk=meSm.s3>=meSm.lMinScore&&meSm.p3>=lMinOk;return `<div class="stat" style="margin-top:8px"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · Min ${lMinOk} সঠিক & ${meSm.lMinScore})</span><b>${meSm.s3} / ${meSm.maxTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})()
+    ?(()=>{const lOk=lCheckOk(lTotQ);return `<div class="stat" style="margin-top:8px"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · ${lCheckHint(lTotQ)})</span><b>${meSm.s3} / ${meSm.maxTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})()
     :(meta.onePart
-      ?`<div class="stat" style="margin-top:8px"><span>Part 1 (${meSm.p1}/${meta.p1q} টি সঠিক · Min ${p12MinOk} সঠিক)</span><b>${meSm.s1} / ${meSm.p1Tot} <span style="color:${meSm.p1>=p12MinOk?'var(--ok)':'var(--bad)'}">${meSm.p1>=p12MinOk?'✓':'✕'}</span></b></div>
-        ${meta.hasListen?(()=>{const lMinOk=lTotQ>=10?10:Math.ceil(lTotQ*0.42),lOk=meSm.s3>=meSm.lMinScore&&meSm.p3>=lMinOk;return `<div class="stat"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · Min ${lMinOk} সঠিক & ${meSm.lMinScore})</span><b>${meSm.s3} / ${meSm.lTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})():''}`
+      ?`<div class="stat" style="margin-top:8px"><span>Part 1 (${meSm.p1}/${meta.p1q} টি সঠিক)</span><b>${meSm.s1} / ${meSm.p1Tot} <span style="color:${meSm.s1>=Math.round(meSm.p1Tot*0.48)?'var(--ok)':'var(--bad)'}">${meSm.s1>=Math.round(meSm.p1Tot*0.48)?'✓':'✕'}</span></b></div>
+        ${meta.hasListen?(()=>{const lOk=lCheckOk(lTotQ);return `<div class="stat"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · ${lCheckHint(lTotQ)})</span><b>${meSm.s3} / ${meSm.lTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})():''}`
       :`<div class="stat" style="margin-top:8px"><span>Part 1 &amp; 2 (${p12Hint})</span><b>${p12Score} / ${meSm.p1Tot+meSm.p2Tot} <span style="color:${p12Ok?'var(--ok)':'var(--bad)'}">${p12Ok?'✓':'✕'}</span></b></div>
         <div class="stat"><span>Total Correct (Part 1 + Part 2)</span><b>${meSm.p1}+${meSm.p2}=${meSm.p12} / ${meSm.p12Q}</b></div>
-        ${meta.hasListen?(()=>{const lMinOk=lTotQ>=10?10:Math.ceil(lTotQ*0.42),lOk=meSm.s3>=meSm.lMinScore&&meSm.p3>=lMinOk;return `<div class="stat"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · Min ${lMinOk} সঠিক & ${meSm.lMinScore})</span><b>${meSm.s3} / ${meSm.lTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})():''}`));
+        ${meta.hasListen?(()=>{const lOk=lCheckOk(lTotQ);return `<div class="stat"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · ${lCheckHint(lTotQ)})</span><b>${meSm.s3} / ${meSm.lTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})():''}`));
   const circleCls=meSm.tierCls||(meSm.pass?'':'fail-c');
   const rankLine=meSm.rank?`${meSm.medal} Rank #${meSm.rank}`:(meSm.pass?'PASS':'FAIL');
   const congratsHtml=meSm.rank===1?`<div style="background:rgba(245,158,11,.16);border:1px solid #f59e0b;color:#b45309;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;margin-bottom:10px">🎉 Congratulations! You Ranked #1 (1st Place) 🥇🏆</div>`:'';
@@ -3151,6 +3155,53 @@ $('clearHistBtn').onclick=()=>{
   const p=loadProfile();p.exams=[];saveProfile(p);renderHistory();
 };
 const ACTIVE_KEY='mock_exam_active_v1';
+const PDF_DB='mock_exam_pdf_v1',PDF_STORE='pdfs';
+function openPdfDb(){
+  return new Promise((res,rej)=>{
+    if(!window.indexedDB)return rej(new Error('no idb'));
+    const req=indexedDB.open(PDF_DB,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(PDF_STORE))req.result.createObjectStore(PDF_STORE)};
+    req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error);
+  });
+}
+async function saveActivePdf(fileOrBlob){
+  if(!fileOrBlob)return;
+  try{
+    const buf=await fileOrBlob.arrayBuffer();
+    const db=await openPdfDb();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(PDF_STORE,'readwrite');
+      tx.objectStore(PDF_STORE).put(buf,'active');
+      tx.oncomplete=res;tx.onerror=()=>rej(tx.error);
+    });
+    db.close();
+  }catch(e){}
+}
+async function loadActivePdf(){
+  try{
+    const db=await openPdfDb();
+    const buf=await new Promise((res,rej)=>{
+      const tx=db.transaction(PDF_STORE,'readonly');
+      const r=tx.objectStore(PDF_STORE).get('active');
+      r.onsuccess=()=>res(r.result||null);
+      r.onerror=()=>rej(r.error);
+    });
+    db.close();
+    return buf;
+  }catch(e){return null}
+}
+async function clearActivePdf(){
+  try{
+    const db=await openPdfDb();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(PDF_STORE,'readwrite');
+      tx.objectStore(PDF_STORE).delete('active');
+      tx.oncomplete=res;tx.onerror=()=>rej(tx.error);
+    });
+    db.close();
+  }catch(e){}
+}
 function saveActiveExam(){
   if(!cfg||!cfg.parts||$('exam').classList.contains('hide'))return;
   const rem=paused?pausedRem:Math.max(0,(endAt-Date.now())/1000);
@@ -3159,6 +3210,7 @@ function saveActiveExam(){
 }
 function clearActiveExam(){
   try{localStorage.removeItem(ACTIVE_KEY)}catch(e){}
+  clearActivePdf();
   $('resumeBanner')?.classList.add('hide');
 }
 function checkActiveExam(){
@@ -3168,13 +3220,19 @@ function checkActiveExam(){
     const P=s.cfg.parts[s.part||0];
     $('resumeMeta').textContent=`${s.cfg.examName?s.cfg.examName+' · ':''}${s.cfg.name} · ${P?P.label:'Part 1'} (${fmt(s.rem||0)} বাকি)`;
     $('resumeBanner').classList.remove('hide');
-    $('resumeExamBtn').onclick=()=>{
+    $('resumeExamBtn').onclick=async()=>{
       $('resumeBanner').classList.add('hide');
       currentExamId=s.id||('ex_'+Date.now().toString(36));
       cfg=s.cfg;ans=s.ans||cfg.parts.map(()=>[]);marks=s.marks||cfg.parts.map(()=>[]);flags=s.flags||cfg.parts.map(()=>[]);used=s.used||cfg.parts.map(()=>0);
       if(cfg.parts.some(p=>p.pages&&p.pages.length)&&!pdf&&!cfg.driveId){
-        cfg.parts.forEach(p=>p.pages=[]);
-        toast('Refresh-এর কারণে local PDF পাওয়া যায়নি; Answer Sheet চালু হয়েছে।');
+        const buf=await loadActivePdf();
+        if(buf){
+          try{await setWorker();pdf=await pdfjsLib.getDocument({data:buf}).promise}catch(e){pdf=null}
+        }
+        if(!pdf){
+          cfg.parts.forEach(p=>p.pages=[]);
+          toast('Refresh-এর কারণে local PDF পাওয়া যায়নি; Answer Sheet চালু হয়েছে।');
+        }
       }
       $('driveWrap').innerHTML='';$('driveWrap').classList.add('hide');$('pages').classList.remove('hide');
       $('setup').classList.add('hide');$('report').classList.add('hide');$('listenReview').classList.add('hide');$('exam').classList.remove('hide');
@@ -3185,9 +3243,12 @@ function checkActiveExam(){
 }
 function goHome(){
   stopYt();clearInterval(tick);clearActiveExam();
-  $('exam').classList.add('hide');$('listenReview').classList.add('hide');$('report').classList.add('hide');
+  if(liveRoomRef){liveRoomRef.off();liveRoomRef=null}
+  liveRoomId='';liveRoom=null;liveStuId='';liveBatchRooms=[];examinerLocked=false;liveDeduct=0;
+  try{syncNativeKiosk(null,null)}catch(e){}
+  hideAllViews();
   $('setup').classList.remove('hide');
-  if(location.hash.startsWith('#r='))history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash.startsWith('#r=')||location.hash.startsWith('#live='))history.replaceState(null,'',location.pathname+location.search);
   renderHistory();
   window.scrollTo(0,0);
 }
@@ -3616,7 +3677,8 @@ async function loadStuLiveHistory(){
       const found=valid.find(([rid])=>rid===b.dataset.rid);if(!found)return;
       const [rid,r]=found,s=r.students['u_'+curStudent.username];
       closeMenu();
-      liveRoomId=rid;liveStuId='u_'+curStudent.username;liveRoom=r;liveDeduct=+(s.deduct||0);
+      if(liveRoomRef){liveRoomRef.off();liveRoomRef=null}
+  liveRoomId=rid;liveStuId='';liveRoom=null;liveStuId='u_'+curStudent.username;liveRoom=r;liveDeduct=+(s.deduct||0);
       repTime=r.dateStr||'';
       const parts=buildLiveParts(r);
       cfg={name:s.name||curStudent.name,driveId:r.driveId||'',examName:r.examName||'',ytId:'',style:$('style').value,parts};
@@ -3781,13 +3843,22 @@ function buildLiveParts(r){
   if(r.hasListen)parts.push({label:'Listening',listen:true,mondai:lMds,pages:p3p,pageRange:r.p3pages||'',q:lTotQ,m:r.lm||30});
   return parts;
 }
-function startLiveStudent(room){
+async function startLiveStudent(room){
   const stuName=(curStudent&&curStudent.name)||$('lwNameIn').value.trim();
   if(!stuName){$('lwErr').textContent='নাম লেখো।';return}
   saveProfileName(stuName);
   if(curStudent){
     liveStuId='u_'+curStudent.username;
     if(liveRoomId)db().ref('studentRooms/'+curStudent.username+'/'+liveRoomId).set(true);
+    let existing=room.students&&room.students[liveStuId];
+    if(!existing&&liveRoomId){
+      try{existing=(await db().ref('rooms/'+liveRoomId+'/students/'+liveStuId).once('value')).val()}catch(e){}
+    }
+    if(existing){
+      if(existing.kicked){$('lwErr').textContent='Examiner তোমাকে এই exam থেকে বের করে দিয়েছেন।';return}
+      resumeLiveStudentFromRecord(room,existing,liveStuId);
+      return;
+    }
   }else{
     let savedId=null;
     try{savedId=liveRoomId?localStorage.getItem('guest_live_stu_'+liveRoomId):null}catch(e){}
@@ -3797,8 +3868,8 @@ function startLiveStudent(room){
       resumeLiveStudentFromRecord(room,ex,savedId);
       return;
     }
-    const normName=stuName.toLowerCase();
-    const matchEntry=room.students?Object.entries(room.students).find(([sid,s])=>sid.startsWith('s_')&&(s.name||'').trim().toLowerCase()===normName):null;
+    const normName=stuName.toLowerCase().replace(/\s+/g,'');
+    const matchEntry=room.students?Object.entries(room.students).find(([sid,s])=>sid.startsWith('s_')&&(s.name||'').toLowerCase().replace(/\s+/g,'')===normName):null;
     if(matchEntry){
       const [mSid,mStu]=matchEntry;
       if(mStu.kicked){$('lwErr').textContent='Examiner তোমাকে এই exam থেকে বের করে দিয়েছেন।';return}
@@ -3976,7 +4047,8 @@ async function checkHashLive(){
       }
     }catch(e){}
   }
-  liveRoomId=rid;
+  if(liveRoomRef){liveRoomRef.off();liveRoomRef=null}
+  liveRoomId=rid;liveStuId='';liveRoom=null;
   hideAllViews();
   $('liveWaitView').classList.remove('hide');
   $('lwTitle').textContent='Live Exam';
@@ -4364,7 +4436,8 @@ async function renderLiveReportForRoom(rid,r,sid){
     $('lwSub').textContent='⏰ এই Report Card Link-টির মেয়াদ (২৪ ঘণ্টা) শেষ হয়ে গেছে।';
     return;
   }
-  liveRoomId=rid;liveStuId=sid;liveRoom=r;
+  if(liveRoomRef){liveRoomRef.off();liveRoomRef=null}
+  liveRoomId=rid;liveStuId='';liveRoom=null;liveStuId=sid;liveRoom=r;
   const s=r.students[sid];
   liveDeduct=+(s.deduct||0);
   repTime=r.dateStr||'';
@@ -6286,7 +6359,9 @@ function calcStuSummary(r,s){
   const s1=onlyL?0:p1Res.scaled;
   const s2=(onlyL||one)?0:p2Res.scaled;
   const s3=hasL?p3Res.scaled:0;
-  const passTot=r.passTotal||defaultPassForRoom(r);
+  const defPass=defaultPassForRoom(r);
+  const passTot=r.passTotal||defPass;
+  const passRatio=defPass>0?Math.min(1,passTot/defPass):1;
   const rawTot=Math.round((s1+s2+s3)*10)/10;
   const ded=Math.round((+(s.deduct||0))*10)/10;
   const finalTot=Math.max(0,Math.round((rawTot-ded)*10)/10);
@@ -6294,15 +6369,16 @@ function calcStuSummary(r,s){
   const p12=p1Res.ok+p2Res.ok;
   const p12Q=(onlyL?0:r.p1q)+(onlyL||one?0:r.p2q);
   const isMin30=r.gradeMode==='min30'&&!onlyL;
-  const p12MinOk=isMin30?30:((onlyL||p12Q<=0)?0:Math.max(1,Math.round(p12Q*(26/43))));
+  const p12MinOk=isMin30?Math.min(30,p12Q||30):0;
   const lMinOk=hasL?(lTotQ>=10?10:Math.ceil(lTotQ*0.42)):0;
-  const p12Min=(onlyL||one)?0:Math.round(38*(p1Tot+p2Tot)/120);
-  const lMinScore=hasL?Math.round(19*lTot/60):0;
+  const p12Min=(onlyL||one)?0:Math.round(38*(p1Tot+p2Tot)/120*passRatio);
+  const lMinScore=hasL?Math.round(19*lTot/60*passRatio):0;
+  const lGraded=hasL&&(onlyL||(r.lMode==='instant')||!!(r.keys&&r.keys.k3));
   const numPass=onlyL
-    ?(finalTot>=passTot&&s3>=lMinScore&&p3Res.ok>=lMinOk)
+    ?(finalTot>=passTot&&s3>=lMinScore)
     :(isMin30
-      ?(p12>=30&&(!hasL||(s3>=lMinScore&&p3Res.ok>=lMinOk&&finalTot>=passTot)))
-      :(one?(finalTot>=passTot&&p12>=p12MinOk&&(!hasL||(s3>=lMinScore&&p3Res.ok>=lMinOk))):(p12Tot>=p12Min&&p12>=p12MinOk&&(!hasL||(s3>=lMinScore&&p3Res.ok>=lMinOk))&&finalTot>=passTot)));
+      ?(p12>=p12MinOk&&(!lGraded||p3Res.ok>=lMinOk))
+      :(one?(finalTot>=passTot&&(!lGraded||s3>=lMinScore)):(p12Tot>=p12Min&&(!lGraded||s3>=lMinScore)&&finalTot>=passTot)));
   const senseiFailed=!!s.senseiFailed;
   const pass=numPass&&!senseiFailed;
   const sn=r.examinerName||'Sensei';
