@@ -775,7 +775,6 @@ body{touch-action:manipulation;overscroll-behavior-y:contain;max-width:100%;over
       </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="btn sec open-cat-mgr-btn" style="padding:7px 12px;font-size:13px">🏷 Categories</button>
       <button type="button" class="btn open-sm-mgr-btn" style="width:auto;margin:0;padding:7px 12px;font-size:13px">🎓 Sensei Mocks</button>
       <button type="button" class="btn sec" id="exLogoutBtn" style="padding:7px 12px;font-size:13px">Logout</button>
     </div>
@@ -959,6 +958,22 @@ body{touch-action:manipulation;overscroll-behavior-y:contain;max-width:100%;over
   </div>
 </div>
 
+<!-- Student Account Manager Modal -->
+<div id="stuMgrModal" class="modal hide">
+  <div class="card" style="max-width:640px;width:95%;max-height:88vh;overflow:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3 style="margin:0">👥 Student Account Manage</h3>
+      <button type="button" class="btn sec" id="stuMgrCloseBtn" style="width:auto;margin:0;padding:6px 12px">✕</button>
+    </div>
+    <div class="mu" style="margin-top:4px">Account manage, category select, off/on ar password change korun</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <input id="stuMgrSearch" placeholder="Search name / @username" style="flex:1;min-width:170px;margin:0">
+      <select id="stuMgrCatFilter" style="width:auto;min-width:150px;margin:0"><option value="">All Categories</option></select>
+    </div>
+    <div id="stuMgrList" style="margin-top:12px;max-height:56vh;overflow:auto">Loading…</div>
+  </div>
+</div>
+
 <!-- Category Manager Modal -->
 <div id="catMgrModal" class="modal hide">
   <div class="card" style="max-width:560px;width:94%;max-height:88vh;overflow:auto">
@@ -989,8 +1004,11 @@ body{touch-action:manipulation;overscroll-behavior-y:contain;max-width:100%;over
     <div id="exRankingList" class="mu">Loading…</div>
   </div>
   <div class="card">
-    <h3>Student Accounts (Approve / Control)</h3>
-    <div id="exStuAccList" class="mu">Loading…</div>
+    <h3>Student &amp; Category Manage</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" class="btn open-stu-mgr-btn" style="flex:1;min-width:190px;margin:0">👥 Student Account Manage</button>
+      <button type="button" class="btn sec open-cat-mgr-btn" style="flex:1;min-width:190px;margin:0">🏷 Category Manage</button>
+    </div>
   </div>
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -4822,7 +4840,6 @@ function openExaminerDash(){
   initSenseiMocksSync();
   renderSenseiMocksAdmin();
   loadExaminerHistory();
-  loadStuApprovals($('exStuAccList'));
 }
 function renderExaminerRanking(rms){
   const map={};
@@ -6913,6 +6930,100 @@ function renderCatStudentList(){
 }
 document.querySelectorAll('.open-cat-mgr-btn').forEach(b=>b.onclick=openCategoryManager);
 $('catCloseBtn')?.addEventListener('click',()=>$('catMgrModal')?.classList.add('hide'));
+
+/* Student Account Manager Modal */
+let stuMgrStudentsCache={},stuMgrCatsCache={};
+function getStuMgrCategories(){
+  const fromNode=Object.values(stuMgrCatsCache||{}).map(v=>String(v||'').trim()).filter(Boolean);
+  const fromStus=Object.values(stuMgrStudentsCache||{}).map(s=>(s&&s.category||'').trim()).filter(Boolean);
+  return [...new Set([...fromNode,...fromStus])].sort();
+}
+function renderStuMgrCatFilter(){
+  const sel=$('stuMgrCatFilter');if(!sel)return;
+  const cur=sel.value;
+  const cats=getStuMgrCategories();
+  sel.innerHTML='<option value="">All Categories</option><option value="__none__">-- No Category --</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if(cur&&(cur==='__none__'||cats.includes(cur)))sel.value=cur;
+}
+function renderStuMgrList(){
+  const box=$('stuMgrList');if(!box)return;
+  const q=($('stuMgrSearch')?.value||'').trim().toLowerCase();
+  const catF=($('stuMgrCatFilter')?.value||'').trim();
+  const cats=getStuMgrCategories();
+  const keys=Object.keys(stuMgrStudentsCache).filter(k=>{
+    const s=stuMgrStudentsCache[k];if(!s)return false;
+    if(q&&!(s.name||'').toLowerCase().includes(q)&&!k.toLowerCase().includes(q))return false;
+    const sc=(s.category||'').trim();
+    if(catF==='__none__'&&sc)return false;
+    if(catF&&catF!=='__none__'&&sc!==catF)return false;
+    return true;
+  }).sort((a,b)=>(stuMgrStudentsCache[a].disabled?0:1)-(stuMgrStudentsCache[b].disabled?0:1)||(stuMgrStudentsCache[b].createdAt||0)-(stuMgrStudentsCache[a].createdAt||0));
+  box.innerHTML=keys.length?keys.map(k=>{
+    const s=stuMgrStudentsCache[k],ok=!s.disabled,cat=(s.category||'').trim();
+    const catOpts=['<option value="">-- No Category --</option>',...cats.map(c=>`<option value="${esc(c)}"${c===cat?' selected':''}>${esc(c)}</option>`)].join('');
+    return `<div class="hist-item" style="flex-wrap:wrap;gap:8px">
+      <div class="hist-info" style="min-width:170px">
+        <div class="hist-title">${esc(s.name)} <span class="mu">(@${esc(k)})</span></div>
+        <div class="hist-meta"><span class="pill ${ok?'live':'end'}">${ok?'Active':'Off'}</span>${cat?` <span class="sm-badge">🏷 ${esc(cat)}</span>`:''}</div>
+      </div>
+      <div class="hist-acts" style="flex-wrap:wrap;gap:6px;align-items:center">
+        <select class="stu-mgr-cat-sel" data-u="${esc(k)}" style="width:auto;min-width:130px;padding:5px 8px;font-size:12px;margin:0">${catOpts}</select>
+        <button type="button" class="btn sec stu-mgr-tog" data-u="${esc(k)}" data-ok="${ok?1:0}">${ok?'Turn Off':'Turn On'}</button>
+        <button type="button" class="btn sec stu-mgr-pass" data-u="${esc(k)}" title="Change Password">Pass</button>
+        <button type="button" class="btn sec stu-mgr-del" data-u="${esc(k)}" style="color:var(--bad)">✕</button>
+      </div>
+    </div>`;
+  }).join(''):'<div class="mu">কোনো Student Account পাওয়া যায়নি।</div>';
+
+  box.querySelectorAll('.stu-mgr-cat-sel').forEach(sel=>sel.onchange=async()=>{
+    const u=sel.dataset.u,nc=sel.value.trim();
+    await getFb().ref(`students/${u}/category`).set(nc);
+    if(stuMgrStudentsCache[u])stuMgrStudentsCache[u].category=nc;
+    renderStuMgrList();
+    toast(nc?`@${u} → "${nc}" set hoyeche`:`@${u} er category clear hoyeche`);
+  });
+  box.querySelectorAll('.stu-mgr-tog').forEach(b=>b.onclick=async()=>{
+    const u=b.dataset.u,nextDis=b.dataset.ok==='1';
+    await getFb().ref(`students/${u}/disabled`).set(nextDis);
+    if(stuMgrStudentsCache[u])stuMgrStudentsCache[u].disabled=nextDis;
+    renderStuMgrList();
+    toast(nextDis?`@${u} Off kora hoyeche`:`@${u} On kora hoyeche`);
+  });
+  box.querySelectorAll('.stu-mgr-pass').forEach(b=>b.onclick=async()=>{
+    const u=b.dataset.u;
+    const np=prompt(`@${u}-এর নতুন Password লেখো:`);
+    if(!np||!np.trim())return;
+    await getFb().ref(`students/${u}/pass`).set(np.trim());
+    if(stuMgrStudentsCache[u])stuMgrStudentsCache[u].pass=np.trim();
+    toast('Password update হয়েছে!');
+  });
+  box.querySelectorAll('.stu-mgr-del').forEach(b=>b.onclick=async()=>{
+    const u=b.dataset.u;
+    if(!confirm(`@${u} Student account delete করবে?`))return;
+    await getFb().ref(`students/${u}`).remove();
+    delete stuMgrStudentsCache[u];
+    renderStuMgrList();
+    toast(`@${u} delete হয়েছে`);
+  });
+}
+async function openStudentManager(){
+  const m=$('stuMgrModal');if(!m)return;
+  m.classList.remove('hide');
+  const box=$('stuMgrList');if(box)box.innerHTML='<div class="mu">Loading students…</div>';
+  try{
+    const [sSnap,cSnap]=await Promise.all([getFb().ref('students').once('value'),getFb().ref('studentCategories').once('value')]);
+    stuMgrStudentsCache=sSnap.val()||{};
+    stuMgrCatsCache=cSnap.val()||{};
+    renderStuMgrCatFilter();
+    renderStuMgrList();
+  }catch(e){
+    if(box)box.innerHTML='<div class="mu">Load kora jayni.</div>';
+  }
+}
+document.querySelectorAll('.open-stu-mgr-btn').forEach(b=>b.onclick=openStudentManager);
+$('stuMgrCloseBtn')?.addEventListener('click',()=>$('stuMgrModal')?.classList.add('hide'));
+$('stuMgrSearch')?.addEventListener('input',renderStuMgrList);
+$('stuMgrCatFilter')?.addEventListener('change',renderStuMgrList);
 $('catSelect')?.addEventListener('change',renderCatStudentList);
 $('catStuSearch')?.addEventListener('input',renderCatStudentList);
 $('catCreateBtn')?.addEventListener('click',async()=>{
