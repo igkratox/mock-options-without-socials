@@ -2381,7 +2381,7 @@ function calcSoloSummary(){
   const p2Res=(onlyL||one)?{ok:0,q:0,scaled:0}:partScore(p2Idx,p2Tot,false);
   const p3Res=hasL?partScore(pListenIdx,lTot,true):{ok:0,q:0,scaled:0};
   const s1=p1Res.scaled,s2=p2Res.scaled,s3=p3Res.scaled;
-  const passTot=(onlyL||one)?Math.round(maxTot*0.48):Math.round(maxTot*(hasL?(80/180):(58/120)));
+  const passTot=Math.round(maxTot*(80/180));
   const finalTot=Math.round((s1+s2+s3)*10)/10;
   const p12Tot=Math.round((s1+s2)*10)/10;
   const lTotQ=p3Res.q;
@@ -2419,7 +2419,7 @@ function buildCertCardHtml(meSm,meta){
   const meStatsHtml=(meta.onlyListen
     ?(()=>{const lOk=lCheckOk(lTotQ);return `<div class="stat" style="margin-top:8px"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · ${lCheckHint(lTotQ)})</span><b>${meSm.s3} / ${meSm.maxTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})()
     :(meta.onePart
-      ?`<div class="stat" style="margin-top:8px"><span>Part 1 (${meSm.p1}/${meta.p1q} টি সঠিক)</span><b>${meSm.s1} / ${meSm.p1Tot} <span style="color:${meSm.s1>=Math.round(meSm.p1Tot*0.48)?'var(--ok)':'var(--bad)'}">${meSm.s1>=Math.round(meSm.p1Tot*0.48)?'✓':'✕'}</span></b></div>
+      ?`<div class="stat" style="margin-top:8px"><span>Part 1 (${meSm.p1}/${meta.p1q} টি সঠিক)</span><b>${meSm.s1} / ${meSm.p1Tot} <span style="color:${meSm.s1>=Math.round(meSm.p1Tot*(80/180))?'var(--ok)':'var(--bad)'}">${meSm.s1>=Math.round(meSm.p1Tot*(80/180))?'✓':'✕'}</span></b></div>
         ${meta.hasListen?(()=>{const lOk=lCheckOk(lTotQ);return `<div class="stat"><span>Listening (${meSm.p3}/${lTotQ} টি সঠিক · ${lCheckHint(lTotQ)})</span><b>${meSm.s3} / ${meSm.lTot} <span style="color:${lOk?'var(--ok)':'var(--bad)'}">${lOk?'✓':'✕'}</span></b></div>`})():''}`
       :`<div class="stat" style="margin-top:8px"><span>Part 1 &amp; 2 (${p12Hint})</span><b>${p12Score} / ${meSm.p1Tot+meSm.p2Tot} <span style="color:${p12Ok?'var(--ok)':'var(--bad)'}">${p12Ok?'✓':'✕'}</span></b></div>
         <div class="stat"><span>Total Correct (Part 1 + Part 2)</span><b>${meSm.p1}+${meSm.p2}=${meSm.p12} / ${meSm.p12Q}</b></div>
@@ -4968,7 +4968,7 @@ async function loadExaminerHistory(){
       driveId:src.driveId||'',pdfUrl:src.pdfUrl||'',onePart:!!src.onePart,onlyListen:false,oneTotal:src.oneTotal||100,
       p1q:src.p1q,p1m:src.p1m,p1pages:src.p1pages||'',p2q:src.p2q||0,p2m:src.p2m||0,p2pages:src.p2pages||'',
       hasListen:!!src.hasListen,lm:src.lm||30,lMode:src.lMode||'later',lMondai:src.lMondai?[...src.lMondai]:null,listenSelfCtrl:!!src.listenSelfCtrl,p3pages:src.p3pages||'',ytId:src.ytId||'',listenDriveId:src.listenDriveId||'',
-      passTotal:src.passTotal||58,listenStarted:false,published:false,linkLocked:false
+      passTotal:src.passTotal||defaultPassForRoom(src),listenStarted:false,published:false,linkLocked:false
     };
     if(src.keys)newRoom.keys=src.keys;
     let copyPdf=src.pdfPages||null;
@@ -5079,7 +5079,7 @@ $('exCreateBtn').onclick=()=>{
     hasListen=!!(exMedia.ytId||exMedia.listenDriveId);
     p1q=21;p2q=22;lq=hasListen?24:0;
     p1m=20;p2m=40;lm=30;
-    passTotal=hasListen?80:58;
+    passTotal=hasListen?80:Math.round(120*(80/180));
     p1pages=$('exP1pages').value.trim();
     p2pages=$('exP2pages').value.trim();
     p3pages=$('exP3pages').value.trim();
@@ -5104,7 +5104,7 @@ $('exCreateBtn').onclick=()=>{
     qPts=parseCustomMarks($('exCustMarks').value,p1q+p2q+lq);
     const sumMarks=qPts?Math.round(qPts.reduce((a,b)=>a+b,0)*10)/10:180;
     oneTotal=sumMarks;
-    passTotal=Math.max(1,+$('exPassTotal').value||Math.round(sumMarks*0.48));
+    passTotal=Math.max(1,+$('exPassTotal').value||Math.round(sumMarks*(80/180)));
   }
 
   const srcLbl=f?('PDF ('+f.name+')'):'Google Drive Link';
@@ -5151,7 +5151,7 @@ $('ecGoBtn').onclick=async()=>{
   const p2q=(onePart||onlyListen)?0:(+$('ecP2q').value),p2m=(onePart||onlyListen)?0:(+$('ecP2m').value),p2pages=(onePart||onlyListen)?'':$('ecP2p').value.trim();
   const lm=+$('ecLm').value||30,p3pages=$('ecP3p').value.trim();
   const maxTot=onlyListen?oneTotal:(onePart?(oneTotal+(pendingExDraft.hasListen?60:0)):(pendingExDraft.hasListen?180:120));
-  const passTotal=Math.max(1,+$('ecPassTotal').value||((onePart||onlyListen)?Math.round(maxTot*0.48):(pendingExDraft.hasListen?80:58)));
+  const passTotal=Math.max(1,+$('ecPassTotal').value||Math.round(maxTot*(80/180)));
   if(!onlyListen&&(!p1q||!p1m||!p1pages||(!onePart&&(!p2q||!p2m||!p2pages)))){$('ecErr').textContent='সবগুলো field সঠিকভাবে পূরণ করো।';return}
   let pdfPages=null,pdfUrl='';
   if(pendingExDraft.hasPdf){
@@ -5917,7 +5917,7 @@ $('lcSaveMarksBtn').onclick=async()=>{
   if(oldTots.maxTot>0&&newMaxTot!==oldTots.maxTot){
     const oldPass=+(r.passTotal||defaultPassForRoom(r,oldTots.maxTot));
     upd.passTotal=Math.max(1,Math.round(oldPass*newMaxTot/oldTots.maxTot));
-  }else if(!r.onlyListen&&!r.onePart&&newMaxTot!==(hasL?180:120)&&+(r.passTotal||0)===(hasL?80:58)){
+  }else if(!r.onlyListen&&!r.onePart&&newMaxTot!==(hasL?180:120)&&+(r.passTotal||0)===Math.round((hasL?180:120)*(80/180))){
     upd.passTotal=defaultPassForRoom(r,newMaxTot);
   }
   await db().ref('rooms/'+lcRoomId).update(upd);
@@ -6342,10 +6342,8 @@ function roomPartTotals(r){
   return{p1Tot,p2Tot,lTot,maxTot:p1Tot+p2Tot+lTot};
 }
 function defaultPassForRoom(r,maxOverride){
-  const onlyL=!!r?.onlyListen,one=!!r?.onePart,hasL=!!(r?.hasListen||onlyL);
   const maxTot=maxOverride!==undefined?maxOverride:roomPartTotals(r).maxTot;
-  if(onlyL||one)return Math.round(maxTot*0.48);
-  return Math.round(maxTot*(hasL?(80/180):(58/120)));
+  return Math.round(maxTot*(80/180));
 }
 function calcStuSummary(r,s){
   const mArr=s.marks||[],uArr=s.used||[],qPts=r.qPts||[];
