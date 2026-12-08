@@ -1027,7 +1027,10 @@ body{touch-action:manipulation;overscroll-behavior-y:contain;max-width:100%;over
 <div id="liveControl" class="wrap hide" style="max-width:900px">
   <div class="home-hd" style="flex-wrap:wrap">
     <div>
-      <h1 id="lcTitle">Live Control Room</h1>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <h1 id="lcTitle" style="margin:0">Live Control Room</h1>
+        <button type="button" class="btn sec" id="lcRenameBtn" style="padding:4px 10px;font-size:12px">✎ Rename</button>
+      </div>
       <div class="mu" id="lcSub"></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1042,6 +1045,13 @@ body{touch-action:manipulation;overscroll-behavior-y:contain;max-width:100%;over
   </div>
 
   <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd)">
+      <strong>Exam Name (Live / Ended)</strong>
+      <div style="display:flex;gap:6px;flex:1;min-width:200px;flex-wrap:wrap">
+        <input id="lcExamNameIn" placeholder="Exam Name" style="flex:1;min-width:150px;padding:6px 10px;font-size:13px">
+        <button type="button" class="btn sec" id="lcSaveNameBtn" style="white-space:nowrap">Save Name</button>
+      </div>
+    </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
       <strong>Global Time Control (সবার সময় একসাথে)</strong>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -4151,7 +4161,7 @@ async function checkHashLive(){
       const onStu=sSnap=>{if(!liveRoom)return;if(!liveRoom.students)liveRoom.students={};liveRoom.students[liveStuId]=sSnap.val();handleRoomSnap(liveRoom)};
       stuRef.on('value',onStu);
       lightUnsubs.push(()=>stuRef.off('value',onStu));
-      const ctrlKeys=['status','published','publishedAt','resultType','publicRanking','notice','globalDeltaTs','globalDeltaSec','p1q','p2q','p1pages','p2pages','pdfVer','hasListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','ytSync','lMondai','p1Tot','p2Tot','lTot','passTotal','kioskEnabled','appOnly'];
+      const ctrlKeys=['examName','status','published','publishedAt','resultType','publicRanking','notice','globalDeltaTs','globalDeltaSec','p1q','p2q','p1pages','p2pages','pdfVer','hasListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','ytSync','lMondai','p1Tot','p2Tot','lTot','passTotal','kioskEnabled','appOnly'];
       ctrlKeys.forEach(k=>{
         const kr=baseRef.child(k);
         const onK=kSnap=>{if(!liveRoom)return;liveRoom[k]=kSnap.val();handleRoomSnap(liveRoom)};
@@ -5317,6 +5327,7 @@ function openLiveControl(rid){
     if(r.hasPdf)ensureRoomPdf(rid,r);
     await refreshBatchRooms(r,rid);
     $('lcTitle').textContent=r.examName||'Live Control';
+    if($('lcExamNameIn')&&document.activeElement!==$('lcExamNameIn'))$('lcExamNameIn').value=r.examName||'';
     $('lcSub').innerHTML=`Teacher: <b>${esc(r.examinerName)}</b> · ${esc(r.dateStr||'')} · <span class="pill ${r.status==='ended'?'end':'live'}">${r.status==='ended'?'ENDED':'LIVE'}</span>`+(r.linkLocked?' <span class="pill end">LINK LOCKED</span>':'');
     $('lcEndBtn').disabled=r.status==='ended';
     $('lcLinkLockBtn').textContent=r.linkLocked?'Unlock Link':'Lock Link';
@@ -5682,7 +5693,7 @@ function openLiveControl(rid){
     const onAlRem=s=>{if(!lcRoomData||!lcRoomData.alerts)return;delete lcRoomData.alerts[s.key];scheduleLcRender()};
     alRef.on('child_added',onAlAdd);alRef.on('child_changed',onAlAdd);alRef.on('child_removed',onAlRem);
     lcUnsubs.push(()=>alRef.off('child_added',onAlAdd),()=>alRef.off('child_changed',onAlAdd),()=>alRef.off('child_removed',onAlRem));
-    const lcCtrlKeys=['status','linkLocked','p1q','p2q','p1Tot','p2Tot','lTot','p1pages','p2pages','pdfVer','pdfUrl','hasPdf','hasListen','onlyListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','kioskEnabled','appOnly','published','graded','publicRanking','qStats','chors','notice','globalDeltaTs','globalDeltaSec','qPts','passTotal','gradeMode','resultType','lMondai','keys'];
+    const lcCtrlKeys=['examName','status','linkLocked','p1q','p2q','p1Tot','p2Tot','lTot','p1pages','p2pages','pdfVer','pdfUrl','hasPdf','hasListen','onlyListen','lMode','listenStarted','listenVideoStarted','listenSelfCtrl','ytId','listenDriveId','kioskEnabled','appOnly','published','graded','publicRanking','qStats','chors','notice','globalDeltaTs','globalDeltaSec','qPts','passTotal','gradeMode','resultType','lMondai','keys'];
     lcCtrlKeys.forEach(k=>{
       const kr=baseLcRef.child(k);
       const onK=s=>{
@@ -5860,6 +5871,19 @@ $('lcYtSpd').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   $('lcYtSpd').querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));
   try{lcYtPlayer.setPlaybackRate(r);pushYtSync(lcYtPlayer.getPlayerState()===1,r)}catch(e){}
 });
+$('lcSaveNameBtn').onclick=async()=>{
+  if(!lcRoomId)return;
+  const name=$('lcExamNameIn').value.trim();
+  if(!name){toast('Exam Name লেখো!');return}
+  await db().ref('rooms/'+lcRoomId+'/examName').set(name);
+  if(lcRoomData)lcRoomData.examName=name;
+  $('lcTitle').textContent=name;
+  toast('Exam Name আপডেট হয়েছে!');
+};
+$('lcRenameBtn').onclick=()=>{
+  const inp=$('lcExamNameIn');
+  if(inp){inp.focus();inp.select()}
+};
 $('lcNoticeBtn').onclick=async()=>{
   const msg=$('lcNoticeIn').value.trim();if(!msg)return;
   await db().ref('rooms/'+lcRoomId+'/notice').set({msg,ts:Date.now()});
