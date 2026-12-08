@@ -6295,7 +6295,13 @@ async function gradeRoomWithCurrentKeys(silent){
   }
   return true;
 }
-$('lcPublishBtn').onclick=()=>gradeRoomWithCurrentKeys(false);
+$('lcPublishBtn').onclick=async()=>{
+  const btn=$('lcPublishBtn'),prev=btn.textContent;
+  btn.disabled=true;btn.textContent='⏳ Grading…';
+  try{await gradeRoomWithCurrentKeys(false)}
+  catch(e){toast('Grade করতে সমস্যা হয়েছে: '+(e?.message||e))}
+  finally{btn.disabled=false;btn.textContent=prev}
+};
 async function setRoomsPublishState(pub,rType,pubRank){
   if(!lcRoomData)return;
   const r=lcRoomData;
@@ -6305,15 +6311,24 @@ async function setRoomsPublishState(pub,rType,pubRank){
     if(lcBatchRooms.length)targetRooms=lcBatchRooms;
   }
   const upd={};
+  const now=Date.now();
   targetRooms.forEach(([rmId,rm])=>{
     upd[`rooms/${rmId}/resultType`]=rType;
     upd[`rooms/${rmId}/publicRanking`]=pubRank;
     if(pub){
       upd[`rooms/${rmId}/published`]=true;
-      if(!rm.publishedAt)upd[`rooms/${rmId}/publishedAt`]=Date.now();
+      if(!rm.publishedAt)upd[`rooms/${rmId}/publishedAt`]=now;
     }
   });
   await db().ref().update(upd);
+  r.resultType=rType;
+  r.publicRanking=pubRank;
+  if(pub){
+    r.published=true;
+    if(!r.publishedAt)r.publishedAt=now;
+    $('lcPubBadge')?.classList.remove('hide');
+    if($('lcFinalPublishBtn'))$('lcFinalPublishBtn').textContent='Update Published Result';
+  }
 }
 $('lcResultType').onchange=async()=>{
   if(!lcRoomData)return;
@@ -6329,13 +6344,22 @@ $('lcPublicRank').onchange=async()=>{
 };
 $('lcFinalPublishBtn').onclick=async()=>{
   if(!lcRoomData)return;
-  if(!lcRoomData.graded||$('lcKey1').value.trim()||$('lcKey2').value.trim()||$('lcKey3').value.trim()){
-    const ok=await gradeRoomWithCurrentKeys(true);
-    if(!ok)return;
+  const btn=$('lcFinalPublishBtn'),prev=btn.textContent;
+  btn.disabled=true;btn.textContent='⏳ Publishing…';
+  try{
+    if(!lcRoomData.graded||$('lcKey1').value.trim()||$('lcKey2').value.trim()||$('lcKey3').value.trim()){
+      const ok=await gradeRoomWithCurrentKeys(true);
+      if(!ok)return;
+    }
+    const rType=$('lcResultType').value,pubRank=$('lcPublicRank').checked;
+    await setRoomsPublishState(true,rType,pubRank);
+    toast('Result সবার কাছে Publish হয়েছে (Type '+rType+')!');
+  }catch(e){
+    toast('Publish করতে সমস্যা হয়েছে: '+(e?.message||e));
+  }finally{
+    btn.disabled=false;
+    btn.textContent=lcRoomData?.published?'Update Published Result':'Publish Result to All Students';
   }
-  const rType=$('lcResultType').value,pubRank=$('lcPublicRank').checked;
-  await setRoomsPublishState(true,rType,pubRank);
-  toast('Result সবার কাছে Publish হয়েছে (Type '+rType+')!');
 };
 function scorePartFromMarks(markStr,qCount,ptsArr,partTotal){
   const targetTot=partTotal||60;
